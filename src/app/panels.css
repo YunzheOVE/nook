@@ -1,0 +1,289 @@
+/* The Sounds and Settings panels: grouped lists, like a phone's settings screen,
+   in the room's ink blue. Amber marks state only: on, selected, the slider's fill. */
+
+.panel {
+  --group: #1c2048;
+  --group-line: #2a3060;
+  --tile: #262b58;
+  width: min(100vw, 400px);
+  max-width: none !important;
+  gap: 0;
+  padding-bottom: max(24px, env(safe-area-inset-bottom));
+  background: #151936;
+  border-color: #262b55;
+  scrollbar-width: thin;
+  scrollbar-color: #3a4178 transparent;
+  overscroll-behavior: contain;
+}
+.panel-head {
+  padding: 22px 56px 6px 20px;
+}
+.panel-head h2 {
+  /* the clock's serif, so the panel title belongs to the same room */
+  font-family: var(--font-young-serif);
+  font-size: 22px;
+  font-weight: 400;
+  color: var(--ink);
+}
+.panel-head p {
+  margin-top: 2px;
+  font-size: 14px;
+  color: var(--ink-muted);
+}
+.group-label {
+  margin: 22px 20px 8px;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--ink-muted);
+}
+.group {
+  margin: 0 16px;
+  border-radius: 14px;
+  background: var(--group);
+}
+.group > * + * {
+  border-top: 1px solid var(--group-line);
+}
+.row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 56px;
+  padding: 10px 14px;
+}
+.row-text {
+  flex: 1;
+  min-width: 0;
+}
+.row-label {
+  display: block;
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--ink);
+}
+.row-hint {
+  display: block;
+  margin-top: 1px;
+  font-size: 13px;
+  color: var(--ink-muted);
+}
+.row-value {
+  min-width: 3ch;
+  text-align: right;
+  font-size: 14px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink-muted);
+}
+
+/* sound rows: an icon tile that lights up while the sound is playing */
+.sound-row {
+  display: grid;
+  grid-template-columns: 36px 1fr auto;
+  grid-template-rows: auto auto;
+  column-gap: 12px;
+  row-gap: 8px;
+  padding: 12px 14px;
+}
+.sound-row .tile {
+  grid-row: span 2;
+  align-self: center;
+}
+.sound-row .row-label {
+  align-self: end;
+}
+.sound-row [data-slot="slider"] {
+  grid-column: 2 / 4;
+}
+.tile {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+  background: var(--tile);
+  color: var(--ink-muted);
+  transition: background 0.2s, color 0.2s;
+}
+.tile[data-on="true"] {
+  background: color-mix(in oklab, var(--cta) 18%, transparent);
+  color: var(--cta);
+}
+.tile svg {
+  width: 18px;
+  height: 18px;
+}
+
+/* choice buttons: mixes and rooms */
+.choices {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin: 0 16px;
+}
+.choice {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 12px;
+  border-radius: 12px;
+  border: 1px solid transparent;
+  background: var(--group);
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--ink-soft);
+  text-align: left;
+  transition: background 0.15s, border-color 0.15s, scale 0.12s;
+}
+.choice:hover {
+  background: #232858;
+}
+.choice:active {
+  scale: 0.98;
+}
+.choice[aria-pressed="true"] {
+  border-color: var(--cta);
+  background: color-mix(in oklab, var(--cta) 12%, var(--group));
+  color: var(--ink);
+}
+.room-card {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 0;
+  padding: 0;
+  overflow: hidden;
+}
+.room-card canvas {
+  display: block;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+}
+.room-card span {
+  padding: 8px 10px 9px;
+}
+
+/* steppers for session lengths */
+.steppers {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+  margin: 0 16px;
+}
+.stepper {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: 12px 8px 10px;
+  border-radius: 14px;
+  background: var(--group);
+}
+.stepper-label {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--ink-muted);
+}
+.stepper-value {
+  font-size: 26px;
+  font-weight: 800;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink);
+}
+.stepper-value small {
+  margin-left: 2px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--ink-muted);
+}
+.stepper-buttons {
+  display: flex;
+  gap: 6px;
+}
+.step {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 999px;
+  background: var(--tile);
+  color: var(--ink);
+  transition: background 0.15s, scale 0.12s;
+}
+.step:hover:not(:disabled) {
+  background: #313872;
+}
+.step:active:not(:disabled) {
+  scale: 0.92;
+}
+.step:disabled {
+  opacity: 0.35;
+}
+.step svg {
+  width: 16px;
+  height: 16px;
+}
+.inline-stepper {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+/* own audio and music link */
+.file-chip {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+.file-chip span {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.text-button {
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--cta);
+  padding: 6px 4px;
+  border-radius: 8px;
+}
+.text-button:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.link-field {
+  width: 100%;
+  height: 40px;
+  padding: 0 12px;
+  border-radius: 10px;
+  border: 1px solid var(--group-line);
+  background: #141833;
+  font-size: 14px;
+  color: var(--ink);
+}
+.link-field::placeholder {
+  color: #7d84ad;
+}
+.link-field[aria-invalid="true"] {
+  border-color: #e5675a;
+}
+.field-note {
+  margin: 8px 20px 0;
+  font-size: 13px;
+  color: var(--ink-muted);
+}
+.field-note[data-error="true"] {
+  color: #f08a7e;
+}
+
+.panel-foot {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 24px 20px 0;
+  font-size: 14px;
+  color: var(--ink-muted);
+}

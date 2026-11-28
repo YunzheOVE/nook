@@ -3,6 +3,7 @@ import { Nunito, Young_Serif } from "next/font/google";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import "./globals.css";
 import "./ui.css";
+import "./panels.css";
 
 const nunito = Nunito({ variable: "--font-nunito", subsets: ["latin"] });
 const youngSerif = Young_Serif({ variable: "--font-young-serif", subsets: ["latin"], weight: "400" });
