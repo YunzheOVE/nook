@@ -1,0 +1,83 @@
+/* Window Seat colours. Edit a theme here, or copy one block to add a new theme
+   (then add its name to ThemeName in src/config.ts). */
+
+[data-theme="night"] {
+  color-scheme: dark;
+  --wall: #1a2147;
+  --wall-deep: #121733;
+  --frame: #2b3361;
+  --sky: #161c44;
+  --city: #10153a;
+  --city-2: #1c2350;
+  --moon: #f4e9d8;
+  --rain: #aab9e6;
+  --desk: #3a2a3a;
+  --desk-edge: #4c3648;
+  --lamp: #e58f6d;
+  --lamp-off: #4a3a5c;
+  --lamp-stem: #4c3648;
+  --flame: #ffb45e;
+  --wax: #f4e9d8;
+  --wax-shade: #e3d3bd;
+  --ink: #f4e9d8;
+  --ink-soft: #c9cdea;
+  --ink-muted: #a9b0d6;
+  --cta: #ffb45e;
+  --cta-ink: #121733;
+  --panel: #1f2650;
+  --line: #343d70;
+}
+
+[data-theme="dusk"] {
+  color-scheme: dark;
+  --wall: #3a2233;
+  --wall-deep: #2a1726;
+  --frame: #5a3344;
+  --sky: #2b1a35;
+  --city: #21132b;
+  --city-2: #34203f;
+  --moon: #f6e7d2;
+  --rain: #d8b7c8;
+  --desk: #4a2e22;
+  --desk-edge: #5c3a2a;
+  --lamp: #f0a15e;
+  --lamp-off: #5e3a4c;
+  --lamp-stem: #5c3a2a;
+  --flame: #ffc46b;
+  --wax: #f6e7d2;
+  --wax-shade: #e6d0b4;
+  --ink: #f6e7d2;
+  --ink-soft: #e6c9c2;
+  --ink-muted: #cfaeaa;
+  --cta: #ffc46b;
+  --cta-ink: #2a1726;
+  --panel: #3f2638;
+  --line: #5a3a4c;
+}
+
+[data-theme="morning"] {
+  color-scheme: light;
+  --wall: #eadcc6;
+  --wall-deep: #dccab0;
+  --frame: #b98a6a;
+  --sky: #a9c9df;
+  --city: #8fb2c9;
+  --city-2: #9cbdd2;
+  --moon: #fff8e6;
+  --rain: #ffffff;
+  --desk: #b88d68;
+  --desk-edge: #a37a57;
+  --lamp: #d9694f;
+  --lamp-off: #c2a48c;
+  --lamp-stem: #8a6248;
+  --flame: #f2a541;
+  --wax: #fffaf0;
+  --wax-shade: #efe2cc;
+  --ink: #2e2630;
+  --ink-soft: #4a3f4a;
+  --ink-muted: #5f5360;
+  --cta: #2e2630;
+  --cta-ink: #fffaf0;
+  --panel: #f5ecdd;
+  --line: #d6c4a8;
+}

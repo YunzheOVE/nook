@@ -1,0 +1,268 @@
+"use client";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { Maximize2, Settings2, Volume2, VolumeX, AudioLines } from "lucide-react";
+import { DEFAULT_SETTINGS, DEFAULT_SOUNDS, MODE_LABELS, type Mode } from "@/config";
+import { useStored } from "@/hooks/use-stored";
+import { Ambience } from "@/lib/audio";
+import { embedUrl } from "@/lib/music-link";
+import {
+  advance, applySettings, dayKey, durationOf, initialState, pause, remainingAt, reset, start, tick, type TimerState,
+} from "@/lib/timer";
+import { Room } from "@/components/room";
+import { SettingsPanel } from "@/components/settings-panel";
+import { SoundsPanel } from "@/components/sounds-panel";
+import { Button } from "@/components/ui/button";
+
+const fmt = (ms: number) => {
+  const total = Math.ceil(ms / 1000);
+  return `${String(Math.floor(total / 60)).padStart(2, "0")}:${String(total % 60).padStart(2, "0")}`;
+};
+
+const FRESH_TIMER = initialState(DEFAULT_SETTINGS, 0);
+
+const FINISHED_COPY: Record<Mode, string> = {
+  focus: "Candle burned down. Time for a break.",
+  short: "Break's over. Back to the desk.",
+  long: "Long break's over. Ready when you are.",
+};
+
+export function TimerApp() {
+  const [settings, setSettings, settingsReady] = useStored("ws.settings", DEFAULT_SETTINGS);
+  const [sounds, setSounds] = useStored("ws.sounds", DEFAULT_SOUNDS);
+  const [timer, setTimer, timerReady] = useStored<TimerState>("ws.timer", FRESH_TIMER);
+  const [task, setTask] = useStored("ws.task", "");
+  const [now, setNow] = useState(0); // set on mount; reading the clock during prerender is not allowed
+  const [muted, setMuted] = useState(false);
+  const [panel, setPanel] = useState<"sounds" | "settings" | null>(null);
+  const [announce, setAnnounce] = useState("");
+  const [fileName, setFileName] = useState<string | null>(null);
+
+  const ambience = useRef<Ambience | null>(null);
+  const ownAudio = useRef<HTMLAudioElement | null>(null);
+  const ready = settingsReady && timerReady;
+  const running = timer.status === "running";
+  const total = durationOf(timer.mode, settings);
+  // `now` can lag a click by one tick; never show more than the session's length.
+  const remaining = Math.min(remainingAt(timer, now), Math.max(total, timer.remaining));
+  const focusFraction = timer.mode === "focus" ? Math.min(1, remaining / total) : 1;
+  const focusRunning = running && timer.mode === "focus";
+  const candlesToday = timer.candles.day === dayKey(now) ? timer.candles.count : 0;
+
+  const getAmbience = useCallback(() => {
+    if (!ambience.current) {
+      ambience.current = new Ambience();
+      ambience.current.setLevels(sounds.levels);
+      ambience.current.setMaster(sounds.master);
+    }
+    return ambience.current;
+  }, [sounds]);
+  const timerRef = useRef(timer);
+  useLayoutEffect(() => {
+    timerRef.current = timer;
+  });
+
+  // Sound plays while a session runs, and while you are adjusting the mixer.
+  const soundOn = running || panel === "sounds";
+  useEffect(() => {
+    if (soundOn && !muted) void getAmbience().play();
+    else ambience.current?.stop();
+    const own = ownAudio.current;
+    if (own?.src) {
+      if (soundOn && !muted) void own.play().catch(() => {});
+      else own.pause();
+    }
+  }, [soundOn, muted, getAmbience]);
+
+  useEffect(() => {
+    ambience.current?.setLevels(sounds.levels);
+    ambience.current?.setMaster(sounds.master);
+    if (ownAudio.current) ownAudio.current.volume = sounds.master * sounds.custom;
+  }, [sounds]);
+
+  useEffect(() => {
+    document.documentElement.dataset.theme = settings.theme;
+  }, [settings.theme]);
+
+  // Keep an idle timer in step with changed lengths.
+  useEffect(() => {
+    if (ready) setTimer((t) => applySettings(t, settings));
+  }, [settings, ready, setTimer]);
+
+  const finish = useCallback(
+    (mode: Mode) => {
+      const text = FINISHED_COPY[mode];
+      setAnnounce(text);
+      if (settings.chime) void getAmbience().chime();
+      if (settings.notifications && "Notification" in window && Notification.permission === "granted" && document.hidden) {
+        new Notification("Window Seat", { body: text, silent: true });
+      }
+    },
+    [settings.chime, settings.notifications, getAmbience],
+  );
+
+  // The clock: recompute from the end time. Also catches up after a reload or a sleeping tab.
+  useEffect(() => {
+    if (!ready) return;
+    const step = () => {
+      const t = Date.now();
+      setNow(t);
+      const { state, finished } = tick(timerRef.current, settings, t);
+      if (state !== timerRef.current) setTimer(state);
+      if (finished) finish(finished);
+    };
+    step();
+    if (!running) return;
+    const id = window.setInterval(step, 250);
+    document.addEventListener("visibilitychange", step);
+    return () => {
+      window.clearInterval(id);
+      document.removeEventListener("visibilitychange", step);
+    };
+  }, [ready, running, settings, finish, setTimer]);
+
+  useEffect(() => {
+    document.title = running || timer.status === "paused"
+      ? `${fmt(remaining)} · ${MODE_LABELS[timer.mode]}`
+      : "Window Seat";
+  }, [remaining, running, timer.status, timer.mode]);
+
+  const toggle = useCallback(() => {
+    const t = Date.now();
+    setNow(t);
+    if (timer.status === "running") setTimer((p) => pause(p, t));
+    else {
+      if (!muted) void getAmbience().play(); // inside the click, so the browser allows audio
+      setTimer((p) => start(p, t));
+    }
+  }, [timer.status, setTimer, muted, getAmbience]);
+
+  const skip = () => setTimer((p) => advance(p, settings, Date.now(), false));
+  const restart = () => setTimer((p) => reset(p, settings));
+  const fullscreen = () => {
+    if (document.fullscreenElement) void document.exitFullscreen();
+    else void document.documentElement.requestFullscreen?.().catch(() => {});
+  };
+
+  const onFile = (file: File | null) => {
+    const el = ownAudio.current;
+    if (!el) return;
+    if (el.src) URL.revokeObjectURL(el.src);
+    if (!file) {
+      el.removeAttribute("src");
+      setFileName(null);
+      return;
+    }
+    el.src = URL.createObjectURL(file);
+    el.volume = sounds.master * sounds.custom;
+    setFileName(file.name);
+    if (!muted) void el.play().catch(() => {});
+  };
+
+  // Keyboard: Space start/pause, M mute, F full screen. Ignored while typing.
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      const el = e.target as HTMLElement;
+      if (el.closest("input, textarea, select, [role=slider], [role=dialog]") || e.metaKey || e.ctrlKey || e.altKey) return;
+      if (e.code === "Space" && !el.closest("button")) {
+        e.preventDefault();
+        toggle();
+      } else if (e.key === "m" || e.key === "M") setMuted((m) => !m);
+      else if (e.key === "f" || e.key === "F") fullscreen();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [toggle]);
+
+  const embed = embedUrl(sounds.musicLink);
+  const roundText =
+    timer.mode === "focus" ? `Focus, ${timer.round} of ${settings.roundsBeforeLongBreak}` : MODE_LABELS[timer.mode];
+
+  return (
+    <div className="app" data-calm={settings.calmMotion} data-focus={focusRunning} data-ready={ready}>
+      <Room mode={timer.mode} running={running} fraction={focusFraction} candlesToday={candlesToday} />
+
+      <header className="ui-top">
+        <span className="ui-brand" translate="no">Window Seat</span>
+        <nav className="ui-tools" aria-label="Room controls">
+          <div className="ui-hideable">
+            <Button variant="ghost" onClick={() => setPanel("sounds")}>
+              <AudioLines data-icon="inline-start" />
+              Sounds
+            </Button>
+            <Button variant="ghost" onClick={() => setPanel("settings")}>
+              <Settings2 data-icon="inline-start" />
+              Settings
+            </Button>
+            <Button variant="ghost" size="icon-lg" className="ui-fullscreen" aria-label="Full screen (F)" onClick={fullscreen}>
+              <Maximize2 />
+            </Button>
+          </div>
+          <Button variant="ghost" size="icon-lg" aria-label={muted ? "Unmute (M)" : "Mute (M)"} aria-pressed={muted} onClick={() => setMuted((m) => !m)}>
+            {muted ? <VolumeX /> : <Volume2 />}
+          </Button>
+        </nav>
+      </header>
+
+      <main className="ui-center">
+        <h1 className="sr-only">Window Seat study timer</h1>
+        <p className="ui-clock" role="timer" aria-label={`${fmt(remaining)} left`}>
+          {fmt(remaining).split("").map((c, i) => (
+            <span key={i} className={c === ":" ? "ui-colon" : "ui-digit"}>{c}</span>
+          ))}
+        </p>
+        <p className="ui-mode">{roundText}</p>
+        <label className="sr-only" htmlFor="task">What are you working on?</label>
+        <input
+          id="task"
+          name="task"
+          autoComplete="off"
+          className="ui-task"
+          placeholder="What are you working on?"
+          value={task}
+          maxLength={80}
+          onChange={(e) => setTask(e.target.value)}
+          onKeyDown={(e) => e.key === "Enter" && (e.target as HTMLInputElement).blur()}
+        />
+      </main>
+
+      <div className="ui-actions">
+        <button className="ui-secondary" onClick={restart} disabled={timer.status === "idle"}>
+          Restart
+        </button>
+        <button className="ui-primary" onClick={toggle} aria-keyshortcuts="Space">
+          {running ? "Pause" : timer.status === "paused" ? "Resume" : timer.mode === "focus" ? "Light the candle" : "Start break"}
+        </button>
+        <button className="ui-secondary" onClick={skip}>
+          Skip
+        </button>
+      </div>
+
+      <p className="sr-only" aria-live="polite">{announce}</p>
+
+      {embed && (
+        <aside className="ui-player" aria-label="Music player">
+          <iframe
+            src={embed}
+            title="Music player"
+            allow="autoplay; encrypted-media; clipboard-write"
+            loading="lazy"
+          />
+        </aside>
+      )}
+      <audio ref={ownAudio} loop hidden />
+
+      <SoundsPanel
+        open={panel === "sounds"}
+        onOpenChange={(o) => {
+          if (o) void getAmbience().play();
+          setPanel(o ? "sounds" : null);
+        }}
+        sounds={sounds}
+        onChange={setSounds}
+        fileName={fileName}
+        onFile={onFile}
+      />
+      <SettingsPanel open={panel === "settings"} onOpenChange={(o) => setPanel(o ? "settings" : null)} settings={settings} onChange={setSettings} />
+    </div>
+  );
+}

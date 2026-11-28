@@ -1,0 +1,224 @@
+/* The text and controls that sit on top of the room. */
+
+button,
+input,
+[role="slider"] {
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.ui-top {
+  position: fixed;
+  inset: 0 0 auto;
+  z-index: 10;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: max(16px, env(safe-area-inset-top)) max(clamp(16px, 3vw, 40px), env(safe-area-inset-right)) 16px
+    max(clamp(16px, 3vw, 40px), env(safe-area-inset-left));
+  color: var(--ink-soft);
+}
+.ui-brand {
+  font-family: var(--font-young-serif);
+  font-size: 18px;
+  white-space: nowrap;
+  color: var(--ink);
+}
+.ui-tools,
+.ui-hideable {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.ui-tools button {
+  color: var(--ink-soft);
+}
+.ui-hideable {
+  transition: opacity 0.5s var(--ease-out);
+}
+/* Focus mode: nothing to fiddle with while the candle burns. Pause brings it all back. */
+.app[data-focus="true"] .ui-hideable {
+  opacity: 0;
+  pointer-events: none;
+}
+.app[data-focus="true"] .ui-brand {
+  opacity: 0.5;
+}
+
+.ui-center {
+  position: fixed;
+  z-index: 5;
+  left: 50%;
+  top: calc((var(--window-top) + var(--window-bottom)) / 2 - 1vh);
+  translate: -50% -50%;
+  width: min(92vw, 640px);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+}
+.ui-mode {
+  margin-top: 14px;
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--ink-soft);
+}
+.ui-clock {
+  font-family: var(--font-young-serif);
+  font-size: clamp(64px, min(11vw, 19vh), 160px);
+  line-height: 1;
+  color: var(--moon);
+  transition: opacity 0.4s var(--ease-out);
+}
+/* Until saved state loads, show the room only, so a restored session doesn't flash its defaults. */
+.app[data-ready="false"] :is(.ui-clock, .ui-actions, .ui-mode, .room-shelf, .room-candle) {
+  opacity: 0;
+}
+.ui-actions,
+.ui-mode,
+.room-shelf {
+  transition: opacity 0.4s var(--ease-out);
+}
+.ui-digit {
+  display: inline-block;
+  width: 0.64em;
+}
+.ui-colon {
+  display: inline-block;
+  width: 0.32em;
+  translate: 0 -0.06em;
+}
+.ui-task {
+  margin-top: 4px;
+  width: 100%;
+  caret-color: var(--moon);
+  max-width: 30ch;
+  padding: 6px 10px;
+  border-radius: 10px;
+  border: 1px solid transparent;
+  background: transparent;
+  text-align: center;
+  font-size: clamp(17px, 1.6vw, 22px);
+  font-weight: 600;
+  color: var(--moon);
+  transition: background 0.2s, border-color 0.2s;
+}
+.ui-task::placeholder {
+  color: color-mix(in oklab, var(--moon) 78%, var(--sky));
+}
+.ui-task:hover,
+.ui-task:focus-visible {
+  background: color-mix(in oklab, var(--sky) 70%, transparent);
+  border-color: color-mix(in oklab, var(--moon) 55%, transparent);
+}
+
+.ui-actions {
+  position: fixed;
+  z-index: 5;
+  left: 50%;
+  top: calc(var(--desk-top) + 7vh + 22px);
+  translate: -50% 0;
+  display: flex;
+  align-items: center;
+  gap: clamp(10px, 2vw, 20px);
+}
+.ui-primary {
+  white-space: nowrap;
+  min-width: 200px;
+  height: 60px;
+  padding: 0 32px;
+  border-radius: 999px;
+  background: var(--cta);
+  color: var(--cta-ink);
+  font-size: 21px;
+  font-weight: 800;
+  box-shadow: 0 6px 18px -6px color-mix(in oklab, var(--wall-deep) 80%, transparent);
+  transition: scale 0.15s var(--ease-out), filter 0.2s;
+}
+.ui-primary:hover {
+  filter: brightness(1.06);
+}
+.ui-primary:active {
+  scale: 0.97;
+}
+.ui-secondary {
+  height: 44px;
+  padding: 0 16px;
+  border-radius: 999px;
+  border: 1px solid color-mix(in oklab, var(--wax) 35%, transparent);
+  color: var(--wax);
+  font-size: 15px;
+  font-weight: 700;
+  transition: background 0.2s, opacity 0.2s;
+}
+.ui-secondary:hover:not(:disabled) {
+  background: color-mix(in oklab, var(--wax) 12%, transparent);
+}
+.ui-secondary:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+
+.ui-player {
+  position: fixed;
+  z-index: 6;
+  right: clamp(12px, 2vw, 24px);
+  bottom: clamp(12px, 2vw, 24px);
+  width: min(320px, 70vw);
+  border-radius: 14px;
+  overflow: hidden;
+  background: var(--panel);
+  box-shadow: 0 10px 30px -10px color-mix(in oklab, var(--wall-deep) 90%, transparent);
+}
+.ui-player iframe {
+  display: block;
+  width: 100%;
+  height: 152px;
+  border: 0;
+}
+
+/* Morning: the room is light, so text on the desk goes dark. */
+[data-theme="morning"] .ui-secondary {
+  color: var(--ink);
+  border-color: color-mix(in oklab, var(--ink) 35%, transparent);
+}
+[data-theme="morning"] .ui-clock,
+[data-theme="morning"] .ui-task {
+  color: var(--ink);
+  caret-color: var(--ink);
+}
+[data-theme="morning"] .ui-task::placeholder {
+  color: var(--ink-muted);
+}
+[data-theme="morning"] .ui-mode {
+  color: var(--ink-soft);
+}
+
+@media (max-width: 640px) {
+  .ui-brand {
+    font-size: 16px;
+  }
+  .ui-fullscreen {
+    display: none;
+  }
+  .ui-hideable button:not([aria-label]) {
+    padding-inline: 8px;
+  }
+  .ui-primary {
+    min-width: 0;
+    height: 54px;
+    padding: 0 24px;
+    font-size: 18px;
+  }
+  .ui-secondary {
+    height: 40px;
+    padding: 0 12px;
+  }
+}
+@media (max-height: 560px) {
+  .room-shelf {
+    display: none;
+  }
+}
