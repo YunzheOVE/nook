@@ -10,8 +10,8 @@
 </p>
 
 <p align="center">
-  <a href="https://pomodoro-theta-beige.vercel.app"><strong>Open Nook</strong></a> ·
-  <a href="https://pomodoro-theta-beige.vercel.app/?room=xmas">Christmas cabin</a> ·
+  <a href="https://nook-timer.vercel.app"><strong>Open Nook</strong></a> ·
+  <a href="https://nook-timer.vercel.app/?room=xmas">Christmas cabin</a> ·
   <a href="PRODUCT.md">Product notes</a>
 </p>
 
@@ -32,7 +32,7 @@
 - **Switch rooms** in Settings. Each room has its own sound mix and its own way of showing time passing, and on a break each one relaxes (the lamp switches on, the fire flares up, the rain eases).
 - **Mix your sound** in Sounds: rain, fireplace, café murmur, brown noise and a soft lo-fi pad, all made in your browser, so they work offline. You can also add your own audio file or a YouTube or Spotify link.
 - **Close the tab by accident?** Nook picks up where you left off, and the countdown also shows in the tab title.
-- **Share a room** with a link like [`?room=forest`](https://pomodoro-theta-beige.vercel.app/?room=forest).
+- **Share a room** with a link like [`?room=forest`](https://nook-timer.vercel.app/?room=forest).
 
 ### Rooms
 
