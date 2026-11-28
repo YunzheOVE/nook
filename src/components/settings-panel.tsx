@@ -1,8 +1,7 @@
 "use client";
 import { useState } from "react";
 import { Minus, Plus } from "lucide-react";
-import { DEFAULT_SETTINGS, LIMITS, SCENE_LABELS, type Mode, type SceneId, type Settings } from "@/config";
-import { RoomThumb } from "@/components/room-thumb";
+import { DEFAULT_SETTINGS, LIMITS, type Mode, type Settings } from "@/config";
 import { Sheet, SheetContent, SheetDescription, SheetTitle } from "@/components/ui/sheet";
 import { Switch } from "@/components/ui/switch";
 
@@ -80,23 +79,6 @@ export function SettingsPanel({ open, onOpenChange, settings, onChange }: Props)
           <SheetTitle>Settings</SheetTitle>
           <SheetDescription>Saved in this browser. Changes apply to the next session.</SheetDescription>
         </div>
-
-        <p className="group-label" id="room-label">Room</p>
-        <div className="choices" role="group" aria-labelledby="room-label">
-          {(Object.keys(SCENE_LABELS) as SceneId[]).map((id) => (
-            <button
-              key={id}
-              type="button"
-              className="choice room-card"
-              aria-pressed={settings.scene === id}
-              onClick={() => set({ scene: id })}
-            >
-              <RoomThumb id={id} />
-              <span>{SCENE_LABELS[id]}</span>
-            </button>
-          ))}
-        </div>
-        <p className="field-note">Each room brings its own sound mix. Change it any time in Sounds.</p>
 
         <p className="group-label">Session lengths</p>
         <div className="steppers">

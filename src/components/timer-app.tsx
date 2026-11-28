@@ -1,17 +1,18 @@
 "use client";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
-import { Maximize2, Settings2, Volume2, VolumeX, AudioLines } from "lucide-react";
-import { DEFAULT_SETTINGS, DEFAULT_SOUNDS, MODE_LABELS, SCENE_LABELS, SCENE_SOUNDS, type Mode, type SceneId, type Settings } from "@/config";
+import { AudioLines, LayoutGrid, Maximize2, RotateCcw, Settings2, SkipForward, Volume2, VolumeX } from "lucide-react";
+import { DEFAULT_SETTINGS, DEFAULT_SOUNDS, MODE_LABELS, type Mode, type Settings } from "@/config";
+import { AVAILABLE_ROOMS, roomById } from "@/rooms";
 import { useStored } from "@/hooks/use-stored";
 import { Ambience } from "@/lib/audio";
 import { embedUrl } from "@/lib/music-link";
 import {
   advance, applySettings, dayKey, durationOf, initialState, pause, remainingAt, reset, start, tick, type TimerState,
 } from "@/lib/timer";
+import { RoomGallery } from "@/components/room-gallery";
 import { SceneCanvas } from "@/components/scene-canvas";
 import { SettingsPanel } from "@/components/settings-panel";
 import { SoundsPanel } from "@/components/sounds-panel";
-import { Button } from "@/components/ui/button";
 
 const fmt = (ms: number) => {
   const total = Math.ceil(ms / 1000);
@@ -33,7 +34,7 @@ export function TimerApp() {
   const [task, setTask] = useStored("ws.task", "");
   const [now, setNow] = useState(0); // set on mount; reading the clock during prerender is not allowed
   const [muted, setMuted] = useState(false);
-  const [panel, setPanel] = useState<"sounds" | "settings" | null>(null);
+  const [panel, setPanel] = useState<"sounds" | "settings" | "rooms" | null>(null);
   const [announce, setAnnounce] = useState("");
   const [fileName, setFileName] = useState<string | null>(null);
 
@@ -47,6 +48,9 @@ export function TimerApp() {
   const focusFraction = timer.mode === "focus" ? Math.min(1, remaining / total) : 1;
   const focusRunning = running && timer.mode === "focus";
   const candlesToday = timer.candles.day === dayKey(now) ? timer.candles.count : 0;
+  const room = roomById(settings.scene);
+  // focus sessions finished in the current cycle, shown as dots
+  const cycleDone = timer.mode === "long" ? settings.roundsBeforeLongBreak : timer.mode === "short" ? timer.round : timer.round - 1;
 
   const getAmbience = useCallback(() => {
     if (!ambience.current) {
@@ -171,15 +175,15 @@ export function TimerApp() {
 
   // Picking a room brings its own sound mix along.
   const changeSettings = (next: Settings) => {
-    if (next.scene !== settings.scene) setSounds((s) => ({ ...s, levels: SCENE_SOUNDS[next.scene] }));
+    if (next.scene !== settings.scene) setSounds((s) => ({ ...s, levels: roomById(next.scene).sounds }));
     setSettings(next);
   };
 
-  // A link like ?room=xmas opens that room (handy for sharing a favourite).
+  // A link like ?room=train opens that room (handy for sharing a favourite).
   useEffect(() => {
     if (!settingsReady) return;
     const room = new URLSearchParams(window.location.search).get("room");
-    if (room && room in SCENE_LABELS && room !== settings.scene) changeSettings({ ...settings, scene: room as SceneId });
+    if (room && room !== settings.scene && AVAILABLE_ROOMS.some((r) => r.id === room)) changeSettings({ ...settings, scene: room });
     // runs once, when saved settings have loaded
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [settingsReady]);
@@ -191,7 +195,7 @@ export function TimerApp() {
   return (
     <div className="app" data-calm={settings.calmMotion} data-focus={focusRunning} data-ready={ready}>
       <SceneCanvas
-        scene={settings.scene}
+        room={room}
         progress={focusFraction}
         rest={timer.mode !== "focus"}
         lit={focusRunning}
@@ -201,22 +205,24 @@ export function TimerApp() {
       <header className="ui-top">
         <span className="ui-brand" translate="no">Nook</span>
         <nav className="ui-tools" aria-label="Room controls">
-          <div className="ui-hideable">
-            <Button variant="ghost" onClick={() => setPanel("sounds")}>
-              <AudioLines data-icon="inline-start" />
-              Sounds
-            </Button>
-            <Button variant="ghost" onClick={() => setPanel("settings")}>
-              <Settings2 data-icon="inline-start" />
-              Settings
-            </Button>
-            <Button variant="ghost" size="icon-lg" className="ui-fullscreen" aria-label="Full screen (F)" onClick={fullscreen}>
-              <Maximize2 />
-            </Button>
-          </div>
-          <Button variant="ghost" size="icon-lg" aria-label={muted ? "Unmute (M)" : "Mute (M)"} aria-pressed={muted} onClick={() => setMuted((m) => !m)}>
-            {muted ? <VolumeX /> : <Volume2 />}
-          </Button>
+          <button type="button" className="glass-pill" onClick={() => setPanel("rooms")}>
+            <LayoutGrid aria-hidden="true" />
+            <span className="ui-room-name">{room.name}</span>
+          </button>
+          <button type="button" className="glass-pill" onClick={() => setPanel("sounds")}>
+            <AudioLines aria-hidden="true" />
+            Sounds
+          </button>
+          <button type="button" className="glass-pill" onClick={() => setPanel("settings")}>
+            <Settings2 aria-hidden="true" />
+            Settings
+          </button>
+          <button type="button" className="glass-round ui-fullscreen" aria-label="Full screen (F)" title="Full screen (F)" onClick={fullscreen}>
+            <Maximize2 aria-hidden="true" />
+          </button>
+          <button type="button" className="glass-round" aria-label={muted ? "Unmute (M)" : "Mute (M)"} title={muted ? "Unmute (M)" : "Mute (M)"} aria-pressed={muted} onClick={() => setMuted((m) => !m)}>
+            {muted ? <VolumeX aria-hidden="true" /> : <Volume2 aria-hidden="true" />}
+          </button>
         </nav>
       </header>
 
@@ -236,6 +242,7 @@ export function TimerApp() {
           className="ui-task"
           placeholder="What are you working on?"
           value={task}
+          readOnly={focusRunning}
           maxLength={80}
           onChange={(e) => setTask(e.target.value)}
           onKeyDown={(e) => e.key === "Enter" && (e.target as HTMLInputElement).blur()}
@@ -243,20 +250,25 @@ export function TimerApp() {
       </main>
 
       <div className="ui-actions">
-        <button className="ui-secondary" onClick={restart} disabled={timer.status === "idle"}>
-          Restart
+        <button type="button" className="glass-round ui-small" onClick={restart} disabled={timer.status === "idle"} aria-label="Restart" title="Restart">
+          <RotateCcw aria-hidden="true" />
         </button>
-        <button className="ui-primary" onClick={toggle} aria-keyshortcuts="Space">
+        <button type="button" className="ui-primary" onClick={toggle} aria-keyshortcuts="Space">
           {running ? "Pause" : timer.status === "paused" ? "Resume" : timer.mode === "focus" ? "Start focus" : "Start break"}
         </button>
-        <button className="ui-secondary" onClick={skip}>
-          Skip
+        <button type="button" className="glass-round ui-small" onClick={skip} aria-label="Skip to the next session" title="Skip">
+          <SkipForward aria-hidden="true" />
         </button>
       </div>
 
-      <p className="ui-today">
-        {candlesToday === 0 ? "No focus sessions yet today" : `${candlesToday} focus ${candlesToday === 1 ? "session" : "sessions"} today`}
-      </p>
+      <div className="ui-today">
+        <span>{candlesToday} {candlesToday === 1 ? "session" : "sessions"} today</span>
+        <span className="ui-dots" aria-label={`${cycleDone} of ${settings.roundsBeforeLongBreak} before a long break`}>
+          {Array.from({ length: settings.roundsBeforeLongBreak }, (_, i) => (
+            <i key={i} data-on={i < cycleDone} />
+          ))}
+        </span>
+      </div>
 
       <p className="sr-only" aria-live="polite">{announce}</p>
 
@@ -282,6 +294,12 @@ export function TimerApp() {
         onChange={setSounds}
         fileName={fileName}
         onFile={onFile}
+      />
+      <RoomGallery
+        open={panel === "rooms"}
+        onOpenChange={(o) => setPanel(o ? "rooms" : null)}
+        current={room.id}
+        onPick={(id) => changeSettings({ ...settings, scene: id })}
       />
       <SettingsPanel open={panel === "settings"} onOpenChange={(o) => setPanel(o ? "settings" : null)} settings={settings} onChange={changeSettings} />
     </div>

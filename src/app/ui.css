@@ -13,6 +13,12 @@
   top: 50%;
   translate: -50% -50%;
   display: block;
+  opacity: 0;
+  transition: opacity 0.5s ease;
+}
+/* rooms crossfade in once their picture has loaded */
+.scene canvas[data-shown="true"] {
+  opacity: 1;
 }
 
 button,
@@ -40,26 +46,7 @@ input,
   white-space: nowrap;
   color: var(--ink);
 }
-.ui-tools,
-.ui-hideable {
-  display: flex;
-  align-items: center;
-  gap: 4px;
-}
-.ui-tools button {
-  color: var(--ink-soft);
-}
-.ui-hideable {
-  transition: opacity 0.5s var(--ease-out);
-}
-/* Focus mode: nothing to fiddle with while you focus. Pause brings it all back. */
-.app[data-focus="true"] .ui-hideable {
-  opacity: 0;
-  pointer-events: none;
-}
-.app[data-focus="true"] .ui-brand {
-  opacity: 0.5;
-}
+
 
 .ui-center {
   position: fixed;
@@ -161,35 +148,7 @@ input,
 .ui-primary:active {
   scale: 0.97;
 }
-.ui-secondary {
-  height: 44px;
-  padding: 0 16px;
-  border-radius: 999px;
-  border: 1px solid color-mix(in oklab, var(--wax) 35%, transparent);
-  color: var(--wax);
-  background: rgb(10 8 16 / 0.3);
-  font-size: 15px;
-  font-weight: 700;
-  transition: background 0.2s, opacity 0.2s;
-}
-.ui-secondary:hover:not(:disabled) {
-  background: rgb(10 8 16 / 0.55);
-}
-.ui-secondary:disabled {
-  opacity: 0.45;
-  cursor: default;
-}
 
-.ui-today {
-  position: fixed;
-  z-index: 5;
-  left: max(clamp(16px, 3vw, 40px), env(safe-area-inset-left));
-  bottom: max(3.5vh, calc(env(safe-area-inset-bottom) + 12px));
-  font-size: 14px;
-  font-weight: 700;
-  color: var(--ink-soft);
-  text-shadow: 0 1px 8px rgb(0 0 0 / 0.8);
-}
 
 .ui-player {
   position: fixed;
@@ -216,20 +175,169 @@ input,
   .ui-fullscreen {
     display: none;
   }
-  .ui-hideable button:not([aria-label]) {
-    padding-inline: 8px;
-  }
   .ui-primary {
     min-width: 0;
     height: 54px;
     padding: 0 24px;
     font-size: 18px;
   }
-  .ui-secondary {
-    height: 40px;
-    padding: 0 12px;
+}
+@media (max-width: 640px), (max-height: 560px) {
+  .ui-today {
+    display: none;
   }
 }
+
+/* ---------- Smoked glass controls ---------- */
+.ui-tools {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.glass-pill,
+.glass-round {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  border: 1px solid var(--glass-line);
+  background: var(--glass);
+  -webkit-backdrop-filter: var(--glass-blur);
+  backdrop-filter: var(--glass-blur);
+  color: rgb(255 255 255 / 0.92);
+  font-size: 14px;
+  font-weight: 700;
+  transition: border-color 0.2s ease, background 0.2s ease, opacity 0.2s ease, scale 0.16s var(--ease-out);
+}
+.glass-pill {
+  height: 38px;
+  padding: 0 14px;
+  border-radius: 999px;
+  white-space: nowrap;
+}
+.glass-round {
+  width: 38px;
+  height: 38px;
+  border-radius: 999px;
+}
+.glass-pill svg,
+.glass-round svg {
+  width: 17px;
+  height: 17px;
+}
+.glass-round.ui-small {
+  width: 48px;
+  height: 48px;
+}
+.glass-round.ui-small svg {
+  width: 20px;
+  height: 20px;
+}
+@media (hover: hover) and (pointer: fine) {
+  .glass-pill:hover,
+  .glass-round:hover:not(:disabled) {
+    border-color: var(--glass-line-hover);
+    background: var(--glass-strong);
+  }
+}
+.glass-pill:active,
+.glass-round:active:not(:disabled),
+.ui-primary:active {
+  scale: 0.97;
+}
+.glass-round:disabled {
+  opacity: 0.4;
+}
+.ui-room-name {
+  max-width: 18ch;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* ---------- Quiet while focusing ---------- */
+.ui-top {
+  transition: opacity 0.3s ease;
+}
+.app[data-focus="true"] .ui-top {
+  opacity: 0.35;
+}
+.app[data-focus="true"] .ui-top:hover,
+.app[data-focus="true"] .ui-top:focus-within {
+  opacity: 1;
+}
+.app[data-focus="true"] .ui-primary {
+  background: var(--glass);
+  color: rgb(255 255 255 / 0.95);
+  border: 1px solid var(--glass-line);
+  -webkit-backdrop-filter: var(--glass-blur);
+  backdrop-filter: var(--glass-blur);
+  box-shadow: none;
+}
+.app[data-focus="true"] .ui-small {
+  opacity: 0.6;
+}
+.ui-task[readonly] {
+  cursor: default;
+  background: transparent;
+  border-color: transparent;
+}
+.ui-task[readonly]:placeholder-shown {
+  visibility: hidden;
+}
+.ui-primary {
+  transition: background 0.3s ease, color 0.3s ease, scale 0.16s var(--ease-out), filter 0.2s;
+}
+
+/* ---------- Today ---------- */
+.ui-today {
+  position: fixed;
+  z-index: 5;
+  left: max(clamp(16px, 3vw, 40px), env(safe-area-inset-left));
+  bottom: max(3.5vh, calc(env(safe-area-inset-bottom) + 12px));
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  height: 48px;
+  font-size: 14px;
+  font-weight: 700;
+  color: rgb(255 255 255 / 0.8);
+  text-shadow: 0 1px 8px rgb(0 0 0 / 0.8);
+}
+.ui-dots {
+  display: flex;
+  gap: 5px;
+}
+.ui-dots i {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: rgb(255 255 255 / 0.28);
+  transition: background 0.3s ease;
+}
+.ui-dots i[data-on="true"] {
+  background: var(--cta);
+}
+
+@media (max-width: 640px) {
+  .ui-tools {
+    gap: 6px;
+  }
+  .glass-pill {
+    padding: 0 11px;
+  }
+  .ui-room-name {
+    max-width: 9ch;
+  }
+}
+@media (max-width: 420px) {
+  .glass-pill:not(:first-child) {
+    width: 38px;
+    padding: 0;
+    font-size: 0;
+    gap: 0;
+  }
+}
+/* phones: the bottom row needs the room; the count lives on wider screens */
 @media (max-width: 640px), (max-height: 560px) {
   .ui-today {
     display: none;

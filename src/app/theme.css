@@ -15,5 +15,11 @@
   --cta-ink: #1a1410;
   --panel: #1b2047;
   --line: #343d70;
-  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  /* smoked glass for everything that floats over a room */
+  --glass: rgb(14 17 26 / 0.56);
+  --glass-strong: rgb(14 17 26 / 0.76);
+  --glass-line: rgb(255 255 255 / 0.12);
+  --glass-line-hover: rgb(255 255 255 / 0.24);
+  --glass-blur: blur(16px);
 }
