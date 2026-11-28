@@ -162,8 +162,8 @@ select,
   border: 1px solid var(--glass-line) !important;
   border-radius: 16px !important;
   background: var(--glass-strong) !important;
-  -webkit-backdrop-filter: blur(20px) saturate(1.4);
-  backdrop-filter: blur(20px) saturate(1.4);
+  -webkit-backdrop-filter: var(--glass-blur);
+  backdrop-filter: var(--glass-blur);
   color: var(--text-1) !important;
 }
 .room-menu-item {
@@ -189,6 +189,17 @@ select,
   flex-direction: column;
   align-items: center;
   text-align: center;
+  transition: opacity 0.2s var(--ease-out);
+}
+/* the room picker sits over the centre; the clock behind clear glass would only be clutter */
+.app[data-panel="rooms"] .ui-center {
+  opacity: 0;
+}
+/* on phones every drawer is a sheet over the centre, so the same applies */
+@media (max-width: 640px) {
+  .app[data-panel] .ui-center {
+    opacity: 0;
+  }
 }
 .mode-tabs {
   display: flex;

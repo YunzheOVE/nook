@@ -16,12 +16,15 @@
   --panel: #1b2047;
   --line: #343d70;
   --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
-  /* frosted white glass for everything that floats over a room; the heavy blur keeps text readable */
-  --glass: rgb(255 255 255 / 0.12);
-  --glass-strong: rgb(255 255 255 / 0.16);
-  --glass-line: rgb(255 255 255 / 0.22);
-  --glass-line-hover: rgb(255 255 255 / 0.36);
-  --glass-blur: blur(18px) saturate(1.4);
+  /* clear glass for everything that floats over a room: a thin white veil and a light blur, so the
+     scene stays legible through it; a lit top edge and a soft text shadow do the separating */
+  --glass: rgb(255 255 255 / 0.1);
+  --glass-strong: rgb(255 255 255 / 0.12);
+  --glass-line: rgb(255 255 255 / 0.24);
+  --glass-line-hover: rgb(255 255 255 / 0.4);
+  --glass-blur: blur(12px) saturate(1.15);
+  --glass-edge: inset 0 1px 0 rgb(255 255 255 / 0.22);
+  --glass-text-shadow: 0 1px 3px rgb(0 0 0 / 0.45);
   /* text on glass */
   --text-1: rgb(255 255 255 / 0.95);
   --text-2: rgb(255 255 255 / 0.68);

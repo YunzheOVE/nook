@@ -233,7 +233,7 @@ export function TimerApp() {
   const audioState = muted ? "Muted" : soundOn ? "Playing" : "Ready";
 
   return (
-    <div className="app" data-calm={settings.calmMotion} data-focus={focusRunning} data-quiet={quiet} data-ready={ready}>
+    <div className="app" data-panel={panel ?? undefined} data-calm={settings.calmMotion} data-focus={focusRunning} data-quiet={quiet} data-ready={ready}>
       <SceneCanvas
         room={room}
         progress={settings.dynamicScenery ? focusFraction : 1}
