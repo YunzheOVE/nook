@@ -22,4 +22,8 @@
   --glass-line: rgb(255 255 255 / 0.12);
   --glass-line-hover: rgb(255 255 255 / 0.24);
   --glass-blur: blur(16px);
+  /* text on glass */
+  --text-1: rgb(255 255 255 / 0.95);
+  --text-2: rgb(255 255 255 / 0.68);
+  --text-3: rgb(255 255 255 / 0.5);
 }

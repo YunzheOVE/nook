@@ -1,6 +1,6 @@
 "use client";
 import { useState } from "react";
-import { AVAILABLE_ROOMS, ROOMS, type Category } from "@/rooms";
+import { AVAILABLE_ROOMS, CATEGORIES, ROOMS, type Category } from "@/rooms";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 
 type Props = {
@@ -9,8 +9,6 @@ type Props = {
   current: string;
   onPick: (id: string) => void;
 };
-
-const CATEGORIES: Category[] = ["Cities", "Nature", "Wonder"];
 
 export function RoomGallery({ open, onOpenChange, current, onPick }: Props) {
   const [filter, setFilter] = useState<Category | "All">("All");
@@ -22,13 +20,13 @@ export function RoomGallery({ open, onOpenChange, current, onPick }: Props) {
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="gallery">
         <div className="gallery-head">
-          <DialogTitle>Rooms</DialogTitle>
-          <DialogDescription>Pick where you study. Each room changes as you focus and brings its own sounds.</DialogDescription>
+          <DialogTitle>Choose a room</DialogTitle>
+          <DialogDescription className="sr-only">Each room changes as you focus and brings its own sounds.</DialogDescription>
         </div>
         {present.length > 1 && (
-          <div className="gallery-filters" role="group" aria-label="Show rooms">
+          <div className="segmented" role="group" aria-label="Show rooms">
             {(["All", ...present] as const).map((c) => (
-              <button key={c} type="button" className="filter" aria-pressed={filter === c} onClick={() => setFilter(c)}>
+              <button key={c} type="button" aria-pressed={filter === c} onClick={() => setFilter(c)}>
                 {c}
               </button>
             ))}
@@ -52,7 +50,7 @@ export function RoomGallery({ open, onOpenChange, current, onPick }: Props) {
                 {r.id === current && <span className="room-pick-badge">Active</span>}
               </span>
               <span className="room-pick-name">{r.name}</span>
-              <span className="room-pick-line">{r.line} as you focus</span>
+              <span className="room-pick-line">{r.line}</span>
             </button>
           ))}
         </div>

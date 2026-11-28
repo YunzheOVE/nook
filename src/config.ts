@@ -2,14 +2,17 @@
 // anyone can still override these in the in-app Settings and Sounds panels.
 
 export type Mode = "focus" | "short" | "long";
-export type SoundId = "rain" | "fire" | "cafe" | "brown" | "lofi";
+export type SoundId = "rain" | "fire" | "cafe" | "brown" | "lofi" | "wind" | "train" | "crickets";
+export type ChimeId = "wind" | "bell" | "bowl" | "off";
 
 export type Settings = {
   minutes: Record<Mode, number>;
   roundsBeforeLongBreak: number;
   autoStartBreaks: boolean;
   autoStartFocus: boolean;
-  chime: boolean;
+  autoFade: boolean; // dim the controls while a focus session runs
+  dynamicScenery: boolean; // the room changes as the session goes on (off saves battery)
+  chimeSound: ChimeId;
   notifications: boolean;
   scene: string; // a room id from src/rooms.ts
   calmMotion: boolean; // stops rain and flicker; also follows the system's reduced-motion setting
@@ -17,7 +20,9 @@ export type Settings = {
 
 export type SoundSettings = {
   master: number; // 0..1
-  levels: Record<SoundId, number>; // 0..1 per sound
+  levels: Record<SoundId, number>; // 0..1 per sound, kept while a sound is switched off
+  off: SoundId[]; // sounds switched off with their toggle
+  pauseOnBreak: boolean;
   custom: number; // 0..1, volume of your own audio file (chosen each visit)
   musicLink: string; // YouTube or Spotify link, played in a small embedded player
 };
@@ -27,33 +32,32 @@ export const DEFAULT_SETTINGS: Settings = {
   roundsBeforeLongBreak: 4,
   autoStartBreaks: true,
   autoStartFocus: false,
-  chime: true,
+  autoFade: true,
+  dynamicScenery: true,
+  chimeSound: "wind",
   notifications: false,
   scene: "greenhouse",
   calmMotion: false,
 };
 
+const silent: Record<SoundId, number> = { rain: 0, fire: 0, cafe: 0, brown: 0, lofi: 0, wind: 0, train: 0, crickets: 0 };
+export const levelsOf = (partial: Partial<Record<SoundId, number>>) => ({ ...silent, ...partial });
+
 export const DEFAULT_SOUNDS: SoundSettings = {
-  master: 0.6,
-  levels: { rain: 0.5, fire: 0, cafe: 0, brown: 0, lofi: 0.3 },
+  master: 0.7,
+  levels: levelsOf({ rain: 0.5, lofi: 0.35 }),
+  off: [],
+  pauseOnBreak: false,
   custom: 0.6,
   musicLink: "",
 };
 
-export const SOUND_LABELS: Record<SoundId, string> = {
-  rain: "Rain",
-  fire: "Fireplace",
-  cafe: "Café murmur",
-  brown: "Brown noise",
-  lofi: "Lo-fi pad",
+export const CHIME_LABELS: Record<ChimeId, string> = {
+  wind: "Soft wind chime",
+  bell: "Two-note bell",
+  bowl: "Singing bowl",
+  off: "No sound",
 };
-
-export const SOUND_PRESETS: { name: string; levels: Record<SoundId, number> }[] = [
-  { name: "Rainy night", levels: { rain: 0.6, fire: 0, cafe: 0, brown: 0, lofi: 0.3 } },
-  { name: "Fireside", levels: { rain: 0.2, fire: 0.6, cafe: 0, brown: 0, lofi: 0.2 } },
-  { name: "Late café", levels: { rain: 0.15, fire: 0, cafe: 0.5, brown: 0, lofi: 0.35 } },
-  { name: "Deep focus", levels: { rain: 0, fire: 0, cafe: 0, brown: 0.55, lofi: 0 } },
-];
 
 export const MODE_LABELS: Record<Mode, string> = {
   focus: "Focus",

@@ -1,18 +1,21 @@
 "use client";
-import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
-import { AudioLines, LayoutGrid, Maximize2, RotateCcw, Settings2, SkipForward, Volume2, VolumeX } from "lucide-react";
-import { DEFAULT_SETTINGS, DEFAULT_SOUNDS, MODE_LABELS, type Mode, type Settings } from "@/config";
-import { AVAILABLE_ROOMS, roomById } from "@/rooms";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { AudioLines, BarChart3, Check, ChevronDown, LayoutGrid, Maximize2, Pause, Play, RotateCcw, Settings2, SkipForward } from "lucide-react";
+import { DEFAULT_SETTINGS, DEFAULT_SOUNDS, MODE_LABELS, levelsOf, type Mode, type SoundId } from "@/config";
 import { useStored } from "@/hooks/use-stored";
 import { Ambience } from "@/lib/audio";
+import { EMPTY_LOG, finishTask, logSession, toggleTask, type FocusLog } from "@/lib/focus-log";
 import { embedUrl } from "@/lib/music-link";
 import {
-  advance, applySettings, dayKey, durationOf, initialState, pause, remainingAt, reset, start, tick, type TimerState,
+  advance, applySettings, dayKey, durationOf, initialState, pause, remainingAt, reset, setMode, start, tick, type TimerState,
 } from "@/lib/timer";
+import { AVAILABLE_ROOMS, roomById } from "@/rooms";
 import { RoomGallery } from "@/components/room-gallery";
 import { SceneCanvas } from "@/components/scene-canvas";
 import { SettingsPanel } from "@/components/settings-panel";
 import { SoundsPanel } from "@/components/sounds-panel";
+import { StatsPanel } from "@/components/stats-panel";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 
 const fmt = (ms: number) => {
   const total = Math.ceil(ms / 1000);
@@ -20,6 +23,14 @@ const fmt = (ms: number) => {
 };
 
 const FRESH_TIMER = initialState(DEFAULT_SETTINGS, 0);
+const MODES: Mode[] = ["focus", "short", "long"];
+type Panel = "rooms" | "sounds" | "stats" | "settings";
+const NAV: { id: Panel; label: string; icon: typeof LayoutGrid }[] = [
+  { id: "rooms", label: "Rooms", icon: LayoutGrid },
+  { id: "sounds", label: "Sounds", icon: AudioLines },
+  { id: "stats", label: "Stats", icon: BarChart3 },
+  { id: "settings", label: "Settings", icon: Settings2 },
+];
 
 const FINISHED_COPY: Record<Mode, string> = {
   focus: "Focus session done. Time for a break.",
@@ -29,12 +40,18 @@ const FINISHED_COPY: Record<Mode, string> = {
 
 export function TimerApp() {
   const [settings, setSettings, settingsReady] = useStored("ws.settings", DEFAULT_SETTINGS);
-  const [sounds, setSounds] = useStored("ws.sounds", DEFAULT_SOUNDS);
+  const [storedSounds, setSounds] = useStored("ws.sounds", DEFAULT_SOUNDS);
+  // sounds saved before newer channels existed: fill in the missing ones
+  const sounds = useMemo(
+    () => ({ ...storedSounds, levels: levelsOf(storedSounds.levels), off: storedSounds.off ?? [] }),
+    [storedSounds],
+  );
   const [timer, setTimer, timerReady] = useStored<TimerState>("ws.timer", FRESH_TIMER);
+  const [log, setLog] = useStored<FocusLog>("ws.log", EMPTY_LOG);
   const [task, setTask] = useStored("ws.task", "");
   const [now, setNow] = useState(0); // set on mount; reading the clock during prerender is not allowed
   const [muted, setMuted] = useState(false);
-  const [panel, setPanel] = useState<"sounds" | "settings" | "rooms" | null>(null);
+  const [panel, setPanel] = useState<Panel | null>(null);
   const [announce, setAnnounce] = useState("");
   const [fileName, setFileName] = useState<string | null>(null);
 
@@ -47,26 +64,40 @@ export function TimerApp() {
   const remaining = Math.min(remainingAt(timer, now), Math.max(total, timer.remaining));
   const focusFraction = timer.mode === "focus" ? Math.min(1, remaining / total) : 1;
   const focusRunning = running && timer.mode === "focus";
-  const candlesToday = timer.candles.day === dayKey(now) ? timer.candles.count : 0;
+  const today = dayKey(now);
+  const sessionsToday = log.days[today]?.sessions ?? 0;
   const room = roomById(settings.scene);
-  // focus sessions finished in the current cycle, shown as dots
   const cycleDone = timer.mode === "long" ? settings.roundsBeforeLongBreak : timer.mode === "short" ? timer.round : timer.round - 1;
+
+  // Only this room's channels play, at their own levels, unless switched off.
+  const roomLevels = Object.fromEntries(
+    Object.keys(sounds.levels).map((id) => {
+      const k = id as SoundId;
+      const inRoom = room.channels.some((c) => c.id === k);
+      return [k, inRoom && !sounds.off.includes(k) ? sounds.levels[k] : 0];
+    }),
+  ) as Record<SoundId, number>;
+  const activePreset = room.presets.find((p) =>
+    (Object.keys(p.levels) as SoundId[]).every((k) => Math.abs(p.levels[k] - roomLevels[k]) < 0.01),
+  );
 
   const getAmbience = useCallback(() => {
     if (!ambience.current) {
       ambience.current = new Ambience();
-      ambience.current.setLevels(sounds.levels);
+      ambience.current.setLevels(roomLevels);
       ambience.current.setMaster(sounds.master);
     }
     return ambience.current;
+    // roomLevels is derived from sounds and room; reading it at creation time is enough
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [sounds]);
   const timerRef = useRef(timer);
   useLayoutEffect(() => {
     timerRef.current = timer;
   });
 
-  // Sound plays while a session runs, and while you are adjusting the mixer.
-  const soundOn = running || panel === "sounds";
+  // Sound plays while a session runs (breaks too, unless paused for breaks) and while you adjust the mixer.
+  const soundOn = (running && (timer.mode === "focus" || !sounds.pauseOnBreak)) || panel === "sounds";
   useEffect(() => {
     if (soundOn && !muted) void getAmbience().play();
     else ambience.current?.stop();
@@ -77,11 +108,12 @@ export function TimerApp() {
     }
   }, [soundOn, muted, getAmbience]);
 
+  const levelsKey = JSON.stringify(roomLevels);
   useEffect(() => {
-    ambience.current?.setLevels(sounds.levels);
+    ambience.current?.setLevels(JSON.parse(levelsKey));
     ambience.current?.setMaster(sounds.master);
     if (ownAudio.current) ownAudio.current.volume = sounds.master * sounds.custom;
-  }, [sounds]);
+  }, [levelsKey, sounds.master, sounds.custom]);
 
   // Keep an idle timer in step with changed lengths.
   useEffect(() => {
@@ -89,15 +121,16 @@ export function TimerApp() {
   }, [settings, ready, setTimer]);
 
   const finish = useCallback(
-    (mode: Mode) => {
+    (mode: Mode, at: number) => {
       const text = FINISHED_COPY[mode];
       setAnnounce(text);
-      if (settings.chime) void getAmbience().chime();
+      if (mode === "focus") setLog((l) => logSession(l, at, settings.minutes.focus));
+      void getAmbience().chime(settings.chimeSound);
       if (settings.notifications && "Notification" in window && Notification.permission === "granted" && document.hidden) {
         new Notification("Nook", { body: text, silent: true });
       }
     },
-    [settings.chime, settings.notifications, getAmbience],
+    [settings.chimeSound, settings.notifications, settings.minutes.focus, getAmbience, setLog],
   );
 
   // The clock: recompute from the end time. Also catches up after a reload or a sleeping tab.
@@ -108,7 +141,7 @@ export function TimerApp() {
       setNow(t);
       const { state, finished } = tick(timerRef.current, settings, t);
       if (state !== timerRef.current) setTimer(state);
-      if (finished) finish(finished);
+      if (finished) finish(finished, t);
     };
     step();
     if (!running) return;
@@ -121,9 +154,7 @@ export function TimerApp() {
   }, [ready, running, settings, finish, setTimer]);
 
   useEffect(() => {
-    document.title = running || timer.status === "paused"
-      ? `${fmt(remaining)} · ${MODE_LABELS[timer.mode]}`
-      : "Nook";
+    document.title = running || timer.status === "paused" ? `${fmt(remaining)} · ${MODE_LABELS[timer.mode]}` : "Nook";
   }, [remaining, running, timer.status, timer.mode]);
 
   const toggle = useCallback(() => {
@@ -141,6 +172,10 @@ export function TimerApp() {
   const fullscreen = () => {
     if (document.fullscreenElement) void document.exitFullscreen();
     else void document.documentElement.requestFullscreen?.().catch(() => {});
+  };
+  const completeTask = () => {
+    setLog((l) => finishTask(l, Date.now(), task));
+    setTask("");
   };
 
   const onFile = (file: File | null) => {
@@ -162,7 +197,7 @@ export function TimerApp() {
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       const el = e.target as HTMLElement;
-      if (el.closest("input, textarea, select, [role=slider], [role=dialog]") || e.metaKey || e.ctrlKey || e.altKey) return;
+      if (el.closest("input, textarea, select, [role=slider], [role=dialog], [role=menu]") || e.metaKey || e.ctrlKey || e.altKey) return;
       if (e.code === "Space" && !el.closest("button")) {
         e.preventDefault();
         toggle();
@@ -174,134 +209,192 @@ export function TimerApp() {
   }, [toggle]);
 
   // Picking a room brings its own sound mix along.
-  const changeSettings = (next: Settings) => {
-    if (next.scene !== settings.scene) setSounds((s) => ({ ...s, levels: roomById(next.scene).sounds }));
-    setSettings(next);
+  const pickRoom = (id: string) => {
+    if (id === settings.scene) return;
+    setSounds((s) => ({ ...s, levels: { ...s.levels, ...roomById(id).presets[0].levels }, off: [] }));
+    setSettings({ ...settings, scene: id });
   };
 
   // A link like ?room=train opens that room (handy for sharing a favourite).
   useEffect(() => {
     if (!settingsReady) return;
-    const room = new URLSearchParams(window.location.search).get("room");
-    if (room && room !== settings.scene && AVAILABLE_ROOMS.some((r) => r.id === room)) changeSettings({ ...settings, scene: room });
+    const id = new URLSearchParams(window.location.search).get("room");
+    if (id && AVAILABLE_ROOMS.some((r) => r.id === id)) pickRoom(id);
     // runs once, when saved settings have loaded
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [settingsReady]);
 
+  // A drawer closing only clears itself, so switching straight to another drawer works in either event order.
+  const panelChange = (id: Panel) => (open: boolean) => setPanel((p) => (open ? id : p === id ? null : p));
+
   const embed = embedUrl(sounds.musicLink);
-  const roundText =
-    timer.mode === "focus" ? `Focus, ${timer.round} of ${settings.roundsBeforeLongBreak}` : MODE_LABELS[timer.mode];
+  const quiet = focusRunning && settings.autoFade;
+  const mixName = activePreset?.name ?? "Your mix";
+  const audioState = muted ? "Muted" : soundOn ? "Playing" : "Ready";
 
   return (
-    <div className="app" data-calm={settings.calmMotion} data-focus={focusRunning} data-ready={ready}>
+    <div className="app" data-calm={settings.calmMotion} data-focus={focusRunning} data-quiet={quiet} data-ready={ready}>
       <SceneCanvas
         room={room}
-        progress={focusFraction}
+        progress={settings.dynamicScenery ? focusFraction : 1}
         rest={timer.mode !== "focus"}
         lit={focusRunning}
         calm={settings.calmMotion}
       />
 
       <header className="ui-top">
-        <span className="ui-brand" translate="no">Nook</span>
-        <nav className="ui-tools" aria-label="Room controls">
-          <button type="button" className="glass-pill" onClick={() => setPanel("rooms")}>
-            <LayoutGrid aria-hidden="true" />
-            <span className="ui-room-name">{room.name}</span>
-          </button>
-          <button type="button" className="glass-pill" onClick={() => setPanel("sounds")}>
-            <AudioLines aria-hidden="true" />
-            Sounds
-          </button>
-          <button type="button" className="glass-pill" onClick={() => setPanel("settings")}>
-            <Settings2 aria-hidden="true" />
-            Settings
-          </button>
-          <button type="button" className="glass-round ui-fullscreen" aria-label="Full screen (F)" title="Full screen (F)" onClick={fullscreen}>
-            <Maximize2 aria-hidden="true" />
-          </button>
-          <button type="button" className="glass-round" aria-label={muted ? "Unmute (M)" : "Mute (M)"} title={muted ? "Unmute (M)" : "Mute (M)"} aria-pressed={muted} onClick={() => setMuted((m) => !m)}>
-            {muted ? <VolumeX aria-hidden="true" /> : <Volume2 aria-hidden="true" />}
-          </button>
+        <div className="ui-left">
+          <span className="ui-brand" translate="no">Nook</span>
+          <DropdownMenu>
+            <DropdownMenuTrigger className="glass-pill room-switch" aria-label={`Room: ${room.name}. Switch room`}>
+              <span className="ui-room-name">{room.name}</span>
+              <ChevronDown aria-hidden="true" />
+            </DropdownMenuTrigger>
+            <DropdownMenuContent className="room-menu" align="start" sideOffset={8}>
+              {AVAILABLE_ROOMS.map((r) => (
+                <DropdownMenuItem key={r.id} className="room-menu-item" data-active={r.id === room.id} onClick={() => pickRoom(r.id)}>
+                  {r.name}
+                  {r.id === room.id && <Check aria-hidden="true" className="ml-auto" />}
+                </DropdownMenuItem>
+              ))}
+            </DropdownMenuContent>
+          </DropdownMenu>
+        </div>
+        <nav className="nav-bar" aria-label="Panels">
+          {NAV.map(({ id, label, icon: Icon }) => (
+            <button key={id} type="button" className="nav-item" aria-pressed={panel === id} onClick={() => setPanel(panel === id ? null : id)}>
+              <Icon aria-hidden="true" />
+              <span>{label}</span>
+            </button>
+          ))}
         </nav>
       </header>
 
       <main className="ui-center">
         <h1 className="sr-only">Nook study timer</h1>
+        <div className="mode-tabs" role="group" aria-label="Session type" hidden={focusRunning}>
+          {MODES.map((m) => (
+            <button key={m} type="button" aria-pressed={timer.mode === m} onClick={() => setTimer((t) => (t.mode === m ? t : setMode(t, settings, m)))}>
+              {MODE_LABELS[m]}
+            </button>
+          ))}
+        </div>
         <p className="ui-clock" role="timer" aria-label={`${fmt(remaining)} left`}>
           {fmt(remaining).split("").map((c, i) => (
             <span key={i} className={c === ":" ? "ui-colon" : "ui-digit"}>{c}</span>
           ))}
         </p>
-        <p className="ui-mode">{roundText}</p>
-        <label className="sr-only" htmlFor="task">What are you working on?</label>
-        <input
-          id="task"
-          name="task"
-          autoComplete="off"
-          className="ui-task"
-          placeholder="What are you working on?"
-          value={task}
-          readOnly={focusRunning}
-          maxLength={80}
-          onChange={(e) => setTask(e.target.value)}
-          onKeyDown={(e) => e.key === "Enter" && (e.target as HTMLInputElement).blur()}
-        />
+        {focusRunning ? (
+          <div className="ui-progress" role="progressbar" aria-label="Session progress" aria-valuenow={Math.round((1 - focusFraction) * 100)} aria-valuemin={0} aria-valuemax={100}>
+            <span style={{ width: `${(1 - focusFraction) * 100}%` }} />
+          </div>
+        ) : (
+          <>
+            <p className="ui-mode">
+              {MODE_LABELS[timer.mode]}
+              {timer.mode === "focus" && ` · ${timer.round} of ${settings.roundsBeforeLongBreak}`}
+            </p>
+            <Dots done={cycleDone} total={settings.roundsBeforeLongBreak} current={timer.mode === "focus" ? timer.round - 1 : -1} />
+          </>
+        )}
+        <div className="task-pill" data-locked={focusRunning}>
+          {task.trim() && (
+            <button type="button" className="task-check" aria-label={`Mark "${task.trim()}" done`} onClick={completeTask}>
+              <Check aria-hidden="true" />
+            </button>
+          )}
+          <label className="sr-only" htmlFor="task">What are you working on?</label>
+          <input
+            id="task"
+            name="task"
+            autoComplete="off"
+            className="ui-task"
+            placeholder="What are you working on?"
+            value={task}
+            readOnly={focusRunning}
+            maxLength={80}
+            onChange={(e) => setTask(e.target.value)}
+            onKeyDown={(e) => e.key === "Enter" && (e.target as HTMLInputElement).blur()}
+          />
+        </div>
+        <div className="ui-actions">
+          <button type="button" className="glass-round" onClick={restart} disabled={timer.status === "idle"} aria-label="Restart" title="Restart">
+            <RotateCcw aria-hidden="true" />
+          </button>
+          <button type="button" className="ui-primary" onClick={toggle} aria-keyshortcuts="Space">
+            {running ? <Pause aria-hidden="true" /> : <Play aria-hidden="true" />}
+            {running ? "Pause" : timer.status === "paused" ? "Resume" : timer.mode === "focus" ? "Start focus" : "Start break"}
+          </button>
+          {focusRunning ? (
+            <button type="button" className="glass-round" onClick={fullscreen} aria-label="Full screen (F)" title="Full screen (F)">
+              <Maximize2 aria-hidden="true" />
+            </button>
+          ) : (
+            <button type="button" className="glass-round" onClick={skip} aria-label="Skip to the next session" title="Skip">
+              <SkipForward aria-hidden="true" />
+            </button>
+          )}
+        </div>
       </main>
 
-      <div className="ui-actions">
-        <button type="button" className="glass-round ui-small" onClick={restart} disabled={timer.status === "idle"} aria-label="Restart" title="Restart">
-          <RotateCcw aria-hidden="true" />
-        </button>
-        <button type="button" className="ui-primary" onClick={toggle} aria-keyshortcuts="Space">
-          {running ? "Pause" : timer.status === "paused" ? "Resume" : timer.mode === "focus" ? "Start focus" : "Start break"}
-        </button>
-        <button type="button" className="glass-round ui-small" onClick={skip} aria-label="Skip to the next session" title="Skip">
-          <SkipForward aria-hidden="true" />
-        </button>
-      </div>
-
-      <div className="ui-today">
-        <span>{candlesToday} {candlesToday === 1 ? "session" : "sessions"} today</span>
-        <span className="ui-dots" aria-label={`${cycleDone} of ${settings.roundsBeforeLongBreak} before a long break`}>
-          {Array.from({ length: settings.roundsBeforeLongBreak }, (_, i) => (
-            <i key={i} data-on={i < cycleDone} />
-          ))}
-        </span>
-      </div>
+      <p className="status-pill status-left">
+        {focusRunning ? (
+          <>
+            {timer.round} of {settings.roundsBeforeLongBreak} · Focus
+            <Dots done={cycleDone} total={settings.roundsBeforeLongBreak} current={timer.round - 1} />
+          </>
+        ) : (
+          `${sessionsToday} ${sessionsToday === 1 ? "session" : "sessions"} today`
+        )}
+      </p>
+      <button type="button" className="status-pill status-right" aria-pressed={muted} onClick={() => setMuted((m) => !m)} title={muted ? "Unmute (M)" : "Mute (M)"}>
+        <AudioLines aria-hidden="true" />
+        {mixName} · {audioState}
+      </button>
 
       <p className="sr-only" aria-live="polite">{announce}</p>
 
       {embed && (
         <aside className="ui-player" aria-label="Music player">
-          <iframe
-            src={embed}
-            title="Music player"
-            allow="autoplay; encrypted-media; clipboard-write"
-            loading="lazy"
-          />
+          <iframe src={embed} title="Music player" allow="autoplay; encrypted-media; clipboard-write" loading="lazy" />
         </aside>
       )}
       <audio ref={ownAudio} loop hidden />
 
+      <RoomGallery open={panel === "rooms"} onOpenChange={panelChange("rooms")} current={room.id} onPick={pickRoom} />
       <SoundsPanel
         open={panel === "sounds"}
         onOpenChange={(o) => {
           if (o) void getAmbience().play();
-          setPanel(o ? "sounds" : null);
+          panelChange("sounds")(o);
         }}
+        room={room}
         sounds={sounds}
         onChange={setSounds}
         fileName={fileName}
         onFile={onFile}
       />
-      <RoomGallery
-        open={panel === "rooms"}
-        onOpenChange={(o) => setPanel(o ? "rooms" : null)}
-        current={room.id}
-        onPick={(id) => changeSettings({ ...settings, scene: id })}
+      <StatsPanel open={panel === "stats"} onOpenChange={panelChange("stats")} log={log} now={now} />
+      <SettingsPanel
+        open={panel === "settings"}
+        onOpenChange={panelChange("settings")}
+        settings={settings}
+        onChange={setSettings}
+        log={log}
+        now={now}
+        onToggleTask={(id) => setLog((l) => toggleTask(l, id))}
+        onTestChime={() => void getAmbience().chime(settings.chimeSound)}
       />
-      <SettingsPanel open={panel === "settings"} onOpenChange={(o) => setPanel(o ? "settings" : null)} settings={settings} onChange={changeSettings} />
     </div>
+  );
+}
+
+function Dots({ done, total, current }: { done: number; total: number; current: number }) {
+  return (
+    <span className="ui-dots" aria-label={`${done} of ${total} focus sessions done before a long break`}>
+      {Array.from({ length: total }, (_, i) => (
+        <i key={i} data-on={i < done} data-current={i === current} />
+      ))}
+    </span>
   );
 }

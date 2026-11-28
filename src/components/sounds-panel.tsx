@@ -1,110 +1,134 @@
 "use client";
 import { useRef } from "react";
-import { AudioLines, CloudRain, Coffee, FileAudio, Flame, Music2, Volume2, Waves, X } from "lucide-react";
-import { SOUND_LABELS, SOUND_PRESETS, type SoundId, type SoundSettings } from "@/config";
+import { AudioLines, Bug, CloudRain, Coffee, FileAudio, Flame, Music2, TrainFront, Waves, Wind, X } from "lucide-react";
+import type { SoundId, SoundSettings } from "@/config";
 import { embedUrl } from "@/lib/music-link";
+import type { Room } from "@/rooms";
 import { Sheet, SheetContent, SheetDescription, SheetTitle } from "@/components/ui/sheet";
 import { Slider } from "@/components/ui/slider";
+import { Switch } from "@/components/ui/switch";
 
 type Props = {
   open: boolean;
   onOpenChange: (open: boolean) => void;
+  room: Room;
   sounds: SoundSettings;
   onChange: (next: SoundSettings) => void;
   fileName: string | null;
   onFile: (file: File | null) => void;
 };
 
-const ICONS: Record<SoundId, typeof CloudRain> = { rain: CloudRain, fire: Flame, cafe: Coffee, brown: Waves, lofi: Music2 };
+const ICONS: Record<SoundId, typeof CloudRain> = {
+  rain: CloudRain, fire: Flame, cafe: Coffee, brown: Waves, lofi: Music2, wind: Wind, train: TrainFront, crickets: Bug,
+};
 const pct = (v: number) => `${Math.round(v * 100)}%`;
-const sameMix = (a: Record<SoundId, number>, b: Record<SoundId, number>) =>
-  (Object.keys(a) as SoundId[]).every((k) => Math.abs(a[k] - b[k]) < 0.01);
+const toPct = (v: number | readonly number[]) => (Array.isArray(v) ? v[0] : (v as number)) / 100;
 
-function SoundRow({ id, label, icon: Icon, value, onValue }: { id: string; label: string; icon: typeof CloudRain; value: number; onValue: (v: number) => void }) {
-  return (
-    <div className="sound-row">
-      <span className="tile" data-on={value > 0} aria-hidden="true">
-        <Icon />
-      </span>
-      <label className="row-label" htmlFor={id}>{label}</label>
-      <span className="row-value" style={{ alignSelf: "end" }}>{value > 0 ? pct(value) : "Off"}</span>
-      <Slider
-        id={id}
-        aria-label={label}
-        min={0}
-        max={100}
-        value={[Math.round(value * 100)]}
-        onValueChange={(v) => onValue((Array.isArray(v) ? v[0] : v) / 100)}
-      />
-    </div>
-  );
-}
-
-export function SoundsPanel({ open, onOpenChange, sounds, onChange, fileName, onFile }: Props) {
+export function SoundsPanel({ open, onOpenChange, room, sounds, onChange, fileName, onFile }: Props) {
   const fileInput = useRef<HTMLInputElement>(null);
-  const setLevel = (id: SoundId, v: number) => onChange({ ...sounds, levels: { ...sounds.levels, [id]: v } });
+  const isOn = (id: SoundId) => !sounds.off.includes(id) && sounds.levels[id] > 0;
+  const effective = (id: SoundId) => (sounds.off.includes(id) ? 0 : sounds.levels[id]);
+  const activePreset = room.presets.find((p) => room.channels.every((c) => Math.abs(p.levels[c.id] - effective(c.id)) < 0.01));
   const linkOk = sounds.musicLink === "" || embedUrl(sounds.musicLink) !== null;
 
+  const setLevel = (id: SoundId, v: number) =>
+    onChange({ ...sounds, levels: { ...sounds.levels, [id]: v }, off: sounds.off.filter((x) => x !== id) });
+  const setOn = (id: SoundId, on: boolean) => {
+    if (on) {
+      // switching on a silent channel gives it a sensible starting level
+      const levels = sounds.levels[id] > 0 ? sounds.levels : { ...sounds.levels, [id]: 0.4 };
+      onChange({ ...sounds, levels, off: sounds.off.filter((x) => x !== id) });
+    } else onChange({ ...sounds, off: [...sounds.off, id] });
+  };
+
   return (
-    <Sheet open={open} onOpenChange={onOpenChange}>
-      <SheetContent side="right" className="panel overflow-y-auto">
-        <div className="panel-head">
-          <SheetTitle>Sounds</SheetTitle>
-          <SheetDescription>Made in your browser, so they work offline. They fade in when you start.</SheetDescription>
+    <Sheet modal={false} disablePointerDismissal open={open} onOpenChange={onOpenChange}>
+      <SheetContent side="right" className="drawer overflow-y-auto">
+        <div className="drawer-head">
+          <SheetTitle>Ambient sounds</SheetTitle>
+          <SheetDescription className="sr-only">Mix the sounds of {room.name}. They fade in when you start.</SheetDescription>
         </div>
 
-        <p className="group-label" id="mix-label">Mixes</p>
-        <div className="choices" role="group" aria-labelledby="mix-label">
-          {SOUND_PRESETS.map((p) => (
-            <button
-              key={p.name}
-              type="button"
-              className="choice"
-              aria-pressed={sameMix(p.levels, sounds.levels)}
-              onClick={() => onChange({ ...sounds, levels: p.levels })}
-            >
-              {p.name}
-            </button>
-          ))}
+        <div className="drawer-section">
+          <div className="row-between">
+            <label className="drawer-label" htmlFor="master">Master volume</label>
+            <span className="value">{pct(sounds.master)}</span>
+          </div>
+          <Slider id="master" aria-label="Master volume" min={0} max={100} value={[Math.round(sounds.master * 100)]} onValueChange={(v) => onChange({ ...sounds, master: toPct(v) })} />
         </div>
 
-        <p className="group-label">Volume</p>
-        <div className="group">
-          <SoundRow id="master" label="Overall" icon={Volume2} value={sounds.master} onValue={(v) => onChange({ ...sounds, master: v })} />
-        </div>
-
-        <p className="group-label">Sounds</p>
-        <div className="group">
-          {(Object.keys(SOUND_LABELS) as SoundId[]).map((id) => (
-            <SoundRow key={id} id={`sound-${id}`} label={SOUND_LABELS[id]} icon={ICONS[id]} value={sounds.levels[id]} onValue={(v) => setLevel(id, v)} />
-          ))}
-        </div>
-
-        <p className="group-label">Your music</p>
-        <div className="group">
-          <div className="row">
-            <span className="tile" data-on={!!fileName} aria-hidden="true">
-              <FileAudio />
-            </span>
-            <span className="row-text file-chip">
-              <span className="row-label">{fileName ?? "Your own audio file"}</span>
-            </span>
-            {fileName ? (
-              <button type="button" className="step" aria-label={`Remove ${fileName}`} onClick={() => { onFile(null); if (fileInput.current) fileInput.current.value = ""; }}>
-                <X />
+        <div className="drawer-section">
+          <p className="drawer-label" id="presets-label">Presets</p>
+          <div className="chips" role="group" aria-labelledby="presets-label">
+            {room.presets.map((p) => (
+              <button
+                key={p.name}
+                type="button"
+                className="chip"
+                aria-pressed={activePreset?.name === p.name}
+                onClick={() => onChange({ ...sounds, levels: { ...sounds.levels, ...p.levels }, off: [] })}
+              >
+                {p.name}
               </button>
-            ) : (
-              <button type="button" className="text-button" onClick={() => fileInput.current?.click()}>
-                Choose file
-              </button>
-            )}
+            ))}
+          </div>
+        </div>
+
+        <div className="drawer-section channels">
+          {room.channels.map(({ id, label }) => {
+            const Icon = ICONS[id];
+            return (
+              <div key={id} className="channel" data-on={isOn(id)}>
+                <span className="channel-icon" aria-hidden="true"><Icon /></span>
+                <div className="channel-body">
+                  <div className="row-between">
+                    <label className="channel-name" htmlFor={`sound-${id}`}>{label}</label>
+                    <Switch checked={isOn(id)} onCheckedChange={(v) => setOn(id, v)} aria-label={`${label} on`} />
+                  </div>
+                  <div className="row-between">
+                    <Slider id={`sound-${id}`} aria-label={`${label} volume`} min={0} max={100} value={[Math.round(effective(id) * 100)]} onValueChange={(v) => setLevel(id, toPct(v))} />
+                    <span className="value">{pct(effective(id))}</span>
+                  </div>
+                </div>
+              </div>
+            );
+          })}
+        </div>
+
+        <div className="drawer-section">
+          <div className="row-between">
+            <label className="drawer-label plain" htmlFor="pause-breaks">Pause sounds during breaks</label>
+            <Switch id="pause-breaks" checked={sounds.pauseOnBreak} onCheckedChange={(v) => onChange({ ...sounds, pauseOnBreak: v })} />
+          </div>
+        </div>
+
+        <div className="drawer-section">
+          <p className="drawer-label">Your music</p>
+          <div className="channel" data-on={!!fileName}>
+            <span className="channel-icon" aria-hidden="true"><FileAudio /></span>
+            <div className="channel-body">
+              <div className="row-between">
+                <span className="channel-name truncate">{fileName ?? "Your own audio file"}</span>
+                {fileName ? (
+                  <button type="button" className="icon-button" aria-label={`Remove ${fileName}`} onClick={() => { onFile(null); if (fileInput.current) fileInput.current.value = ""; }}>
+                    <X aria-hidden="true" />
+                  </button>
+                ) : (
+                  <button type="button" className="text-button" onClick={() => fileInput.current?.click()}>Choose file</button>
+                )}
+              </div>
+              {fileName && (
+                <div className="row-between">
+                  <Slider aria-label="Your audio volume" min={0} max={100} value={[Math.round(sounds.custom * 100)]} onValueChange={(v) => onChange({ ...sounds, custom: toPct(v) })} />
+                  <span className="value">{pct(sounds.custom)}</span>
+                </div>
+              )}
+            </div>
             <input ref={fileInput} type="file" accept="audio/*" hidden onChange={(e) => onFile(e.target.files?.[0] ?? null)} />
           </div>
-          {fileName && (
-            <SoundRow id="custom" label="Its volume" icon={AudioLines} value={sounds.custom} onValue={(v) => onChange({ ...sounds, custom: v })} />
-          )}
-          <div className="row" style={{ flexDirection: "column", alignItems: "stretch", gap: 8 }}>
-            <label className="row-label" htmlFor="music-link">YouTube or Spotify link</label>
+          <label className="sr-only" htmlFor="music-link">YouTube or Spotify link</label>
+          <div className="link-row">
+            <AudioLines aria-hidden="true" />
             <input
               id="music-link"
               name="music-link"
@@ -113,21 +137,17 @@ export function SoundsPanel({ open, onOpenChange, sounds, onChange, fileName, on
               inputMode="url"
               autoComplete="off"
               spellCheck={false}
-              placeholder="Paste a video, playlist or album link…"
+              placeholder="Paste a YouTube or Spotify link…"
               value={sounds.musicLink}
               aria-invalid={!linkOk || undefined}
               aria-describedby="music-link-note"
               onChange={(e) => onChange({ ...sounds, musicLink: e.target.value })}
             />
           </div>
+          <p className="field-note" id="music-link-note" data-error={!linkOk}>
+            {linkOk ? "Plays in a small player in the corner, with its own volume." : "That isn't a YouTube or Spotify link Nook can play."}
+          </p>
         </div>
-        <p className="field-note" id="music-link-note" data-error={!linkOk}>
-          {linkOk
-            ? fileName
-              ? "Your file loops while a session runs. Choose it again on your next visit."
-              : "A link opens a small player in the corner, with its own volume."
-            : "That isn't a YouTube video or playlist, or a Spotify track, album or playlist."}
-        </p>
       </SheetContent>
     </Sheet>
   );

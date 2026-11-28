@@ -17,7 +17,8 @@ export const durationOf = (mode: Mode, s: Settings) => s.minutes[mode] * 60_000;
 
 export const dayKey = (now: number) => {
   const d = new Date(now);
-  return `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`;
+  // zero-padded so day keys sort as text
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 };
 
 export const initialState = (s: Settings, now: number): TimerState => ({
@@ -78,6 +79,11 @@ export function tick(t: TimerState, s: Settings, now: number): { state: TimerSta
     return { state: advance(t, s, now, true), finished: t.mode };
   }
   return { state: t, finished: null };
+}
+
+/** Jump to a mode from the mode tabs: it starts idle at that mode's full length. */
+export function setMode(t: TimerState, s: Settings, mode: Mode): TimerState {
+  return { ...t, mode, status: "idle", endsAt: null, remaining: durationOf(mode, s) };
 }
 
 /** Apply new durations to an idle timer so Settings changes show at once. */

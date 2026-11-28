@@ -1,7 +1,9 @@
 "use client";
 import { useState } from "react";
-import { Minus, Plus } from "lucide-react";
-import { DEFAULT_SETTINGS, LIMITS, type Mode, type Settings } from "@/config";
+import { Check, ChevronDown, ChevronUp } from "lucide-react";
+import { CHIME_LABELS, DEFAULT_SETTINGS, LIMITS, type ChimeId, type Mode, type Settings } from "@/config";
+import { type FocusLog } from "@/lib/focus-log";
+import { dayKey } from "@/lib/timer";
 import { Sheet, SheetContent, SheetDescription, SheetTitle } from "@/components/ui/sheet";
 import { Switch } from "@/components/ui/switch";
 
@@ -10,47 +12,23 @@ type Props = {
   onOpenChange: (open: boolean) => void;
   settings: Settings;
   onChange: (next: Settings) => void;
+  log: FocusLog;
+  now: number;
+  onToggleTask: (id: string) => void;
+  onTestChime: () => void;
 };
 
 const clamp = (v: number, [lo, hi]: readonly [number, number]) => Math.min(hi, Math.max(lo, Math.round(v)));
-
-function Stepper({ label, value, unit, range, onValue, compact }: { label: string; value: number; unit?: string; range: readonly [number, number]; onValue: (v: number) => void; compact?: boolean }) {
-  // Hold-free stepping in 1s, plus 5s past 10 so long sessions are quick to reach.
-  const step = (dir: 1 | -1) => onValue(clamp(value + dir * (value >= (dir > 0 ? 10 : 11) ? 5 : 1), range));
-  const buttons = (
-    <span className="stepper-buttons">
-      <button type="button" className="step" aria-label={`Less ${label.toLowerCase()}`} disabled={value <= range[0]} onClick={() => step(-1)}>
-        <Minus />
-      </button>
-      <button type="button" className="step" aria-label={`More ${label.toLowerCase()}`} disabled={value >= range[1]} onClick={() => step(1)}>
-        <Plus />
-      </button>
-    </span>
-  );
-  if (compact) {
-    return (
-      <span className="inline-stepper">
-        <span className="stepper-value" style={{ fontSize: 20 }} aria-live="polite">{value}</span>
-        {buttons}
-      </span>
-    );
-  }
-  return (
-    <div className="stepper" role="group" aria-label={label}>
-      <span className="stepper-label">{label}</span>
-      <span className="stepper-value" aria-live="polite">
-        {value}
-        {unit && <small>{unit}</small>}
-      </span>
-      {buttons}
-    </div>
-  );
-}
+const BOXES: { mode: Mode; label: string }[] = [
+  { mode: "focus", label: "Focus" },
+  { mode: "short", label: "Short" },
+  { mode: "long", label: "Long" },
+];
 
 function ToggleRow({ id, label, hint, checked, onChecked }: { id: string; label: string; hint?: string; checked: boolean; onChecked: (v: boolean) => void }) {
   return (
-    <div className="row">
-      <span className="row-text">
+    <div className="row-between toggle-row">
+      <span>
         <label className="row-label" htmlFor={id}>{label}</label>
         {hint && <span className="row-hint">{hint}</span>}
       </span>
@@ -59,10 +37,12 @@ function ToggleRow({ id, label, hint, checked, onChecked }: { id: string; label:
   );
 }
 
-export function SettingsPanel({ open, onOpenChange, settings, onChange }: Props) {
+export function SettingsPanel({ open, onOpenChange, settings, onChange, log, now, onToggleTask, onTestChime }: Props) {
   const [confirmReset, setConfirmReset] = useState(false);
   const set = (patch: Partial<Settings>) => onChange({ ...settings, ...patch });
-  const setMinutes = (mode: Mode, v: number) => set({ minutes: { ...settings.minutes, [mode]: v } });
+  const today = dayKey(now);
+  const day = log.days[today] ?? { sessions: 0, minutes: 0 };
+  const tasks = log.tasks.filter((t) => t.day === today);
 
   const setNotifications = async (on: boolean) => {
     if (on && "Notification" in window && Notification.permission !== "granted") {
@@ -73,61 +53,112 @@ export function SettingsPanel({ open, onOpenChange, settings, onChange }: Props)
   };
 
   return (
-    <Sheet open={open} onOpenChange={(o) => { setConfirmReset(false); onOpenChange(o); }}>
-      <SheetContent side="right" className="panel overflow-y-auto">
-        <div className="panel-head">
+    <Sheet modal={false} disablePointerDismissal open={open} onOpenChange={(o) => { setConfirmReset(false); onOpenChange(o); }}>
+      <SheetContent side="right" className="drawer overflow-y-auto">
+        <div className="drawer-head">
           <SheetTitle>Settings</SheetTitle>
-          <SheetDescription>Saved in this browser. Changes apply to the next session.</SheetDescription>
+          <SheetDescription className="sr-only">Saved in this browser. Changes apply to the next session.</SheetDescription>
         </div>
 
-        <p className="group-label">Session lengths</p>
-        <div className="steppers">
-          <Stepper label="Focus" unit="min" value={settings.minutes.focus} range={LIMITS.focus} onValue={(v) => setMinutes("focus", v)} />
-          <Stepper label="Short break" unit="min" value={settings.minutes.short} range={LIMITS.short} onValue={(v) => setMinutes("short", v)} />
-          <Stepper label="Long break" unit="min" value={settings.minutes.long} range={LIMITS.long} onValue={(v) => setMinutes("long", v)} />
-        </div>
-        <div className="group" style={{ marginTop: 8 }}>
-          <div className="row">
-            <span className="row-text">
-              <span className="row-label">Long break after</span>
-              <span className="row-hint">{settings.roundsBeforeLongBreak} focus sessions</span>
+        <div className="drawer-section">
+          <p className="drawer-label">Timer <span className="muted">(minutes)</span></p>
+          <div className="minute-boxes">
+            {BOXES.map(({ mode, label }) => (
+              <label key={mode} className="minute-box">
+                <span>{label}</span>
+                <input
+                  type="number"
+                  inputMode="numeric"
+                  min={LIMITS[mode][0]}
+                  max={LIMITS[mode][1]}
+                  value={settings.minutes[mode]}
+                  aria-label={`${label} minutes`}
+                  onChange={(e) => {
+                    const n = Number(e.target.value);
+                    if (e.target.value !== "" && Number.isFinite(n)) set({ minutes: { ...settings.minutes, [mode]: clamp(n, LIMITS[mode]) } });
+                  }}
+                />
+              </label>
+            ))}
+          </div>
+          <div className="row-between interval">
+            <span className="row-label" id="interval-label">Long break interval</span>
+            <span className="interval-value" role="group" aria-labelledby="interval-label">
+              <span aria-live="polite">{settings.roundsBeforeLongBreak} sessions</span>
+              <span className="stepper-v">
+                <button type="button" aria-label="More sessions before a long break" disabled={settings.roundsBeforeLongBreak >= LIMITS.rounds[1]} onClick={() => set({ roundsBeforeLongBreak: settings.roundsBeforeLongBreak + 1 })}>
+                  <ChevronUp aria-hidden="true" />
+                </button>
+                <button type="button" aria-label="Fewer sessions before a long break" disabled={settings.roundsBeforeLongBreak <= LIMITS.rounds[0]} onClick={() => set({ roundsBeforeLongBreak: settings.roundsBeforeLongBreak - 1 })}>
+                  <ChevronDown aria-hidden="true" />
+                </button>
+              </span>
             </span>
-            <Stepper label="Focus sessions before a long break" value={settings.roundsBeforeLongBreak} range={LIMITS.rounds} onValue={(v) => set({ roundsBeforeLongBreak: v })} compact />
           </div>
         </div>
 
-        <p className="group-label">Flow</p>
-        <div className="group">
-          <ToggleRow id="auto-breaks" label="Start breaks on their own" checked={settings.autoStartBreaks} onChecked={(v) => set({ autoStartBreaks: v })} />
-          <ToggleRow id="auto-focus" label="Start focus after a break" checked={settings.autoStartFocus} onChecked={(v) => set({ autoStartFocus: v })} />
-        </div>
-
-        <p className="group-label">When a session ends</p>
-        <div className="group">
-          <ToggleRow id="chime" label="Play a chime" checked={settings.chime} onChecked={(v) => set({ chime: v })} />
-          <ToggleRow id="notify" label="Show a notification" hint="Reaches you in another tab or app." checked={settings.notifications} onChecked={setNotifications} />
-        </div>
-
-        <p className="group-label">Motion</p>
-        <div className="group">
+        <div className="drawer-section">
+          <p className="drawer-label">Focus behavior</p>
+          <ToggleRow id="auto-breaks" label="Auto-start breaks" checked={settings.autoStartBreaks} onChecked={(v) => set({ autoStartBreaks: v })} />
+          <ToggleRow id="auto-focus" label="Auto-start focus after a break" checked={settings.autoStartFocus} onChecked={(v) => set({ autoStartFocus: v })} />
+          <ToggleRow id="auto-fade" label="Auto-fade UI while focusing" checked={settings.autoFade} onChecked={(v) => set({ autoFade: v })} />
+          <ToggleRow id="scenery" label="Dynamic scenery progress" hint="Turn off to save battery." checked={settings.dynamicScenery} onChecked={(v) => set({ dynamicScenery: v })} />
           <ToggleRow id="calm" label="Calm motion" hint="Stills the weather and the flames." checked={settings.calmMotion} onChecked={(v) => set({ calmMotion: v })} />
         </div>
 
-        <div className="panel-foot">
+        <div className="drawer-section">
+          <p className="drawer-label">Completion sound</p>
+          <div className="row-between">
+            <span className="select-wrap">
+              <select aria-label="Completion sound" value={settings.chimeSound} onChange={(e) => set({ chimeSound: e.target.value as ChimeId })}>
+                {(Object.keys(CHIME_LABELS) as ChimeId[]).map((id) => (
+                  <option key={id} value={id}>{CHIME_LABELS[id]}</option>
+                ))}
+              </select>
+              <ChevronDown aria-hidden="true" />
+            </span>
+            <button type="button" className="chip" disabled={settings.chimeSound === "off"} onClick={onTestChime}>Test</button>
+          </div>
+          <ToggleRow id="notify" label="Show a notification" hint="Reaches you in another tab or app." checked={settings.notifications} onChecked={setNotifications} />
+        </div>
+
+        <div className="drawer-section">
+          <div className="today-card">
+            <p className="today-title">Today&apos;s focus</p>
+            <p className="today-sub">
+              {day.sessions} {day.sessions === 1 ? "session" : "sessions"} · {day.minutes} min
+              <span className="ui-dots" aria-hidden="true">
+                {Array.from({ length: settings.roundsBeforeLongBreak }, (_, i) => (
+                  <i key={i} data-on={i < day.sessions % settings.roundsBeforeLongBreak || (day.sessions > 0 && day.sessions % settings.roundsBeforeLongBreak === 0)} />
+                ))}
+              </span>
+            </p>
+            {tasks.length === 0 ? (
+              <p className="row-hint">Tasks you finish today show up here.</p>
+            ) : (
+              <ul className="task-list">
+                {tasks.map((t) => (
+                  <li key={t.id}>
+                    <button type="button" className="task-row" aria-pressed={t.done} onClick={() => onToggleTask(t.id)}>
+                      <span className="task-box" aria-hidden="true">{t.done && <Check />}</span>
+                      <span className="task-text">{t.text}</span>
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
+        </div>
+
+        <div className="drawer-foot">
           {confirmReset ? (
             <>
               <span>Reset every setting?</span>
-              <button type="button" className="text-button" onClick={() => { onChange(DEFAULT_SETTINGS); setConfirmReset(false); }}>
-                Reset
-              </button>
-              <button type="button" className="text-button" style={{ color: "var(--ink-soft)" }} onClick={() => setConfirmReset(false)}>
-                Cancel
-              </button>
+              <button type="button" className="text-button" onClick={() => { onChange({ ...DEFAULT_SETTINGS, scene: settings.scene }); setConfirmReset(false); }}>Reset</button>
+              <button type="button" className="text-button quiet" onClick={() => setConfirmReset(false)}>Cancel</button>
             </>
           ) : (
-            <button type="button" className="text-button" style={{ color: "var(--ink-soft)", paddingLeft: 0 }} onClick={() => setConfirmReset(true)}>
-              Reset to defaults
-            </button>
+            <button type="button" className="text-button quiet" onClick={() => setConfirmReset(true)}>Reset to defaults</button>
           )}
         </div>
       </SheetContent>
