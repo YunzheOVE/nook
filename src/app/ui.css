@@ -162,8 +162,8 @@ select,
   border: 1px solid var(--glass-line) !important;
   border-radius: 16px !important;
   background: var(--glass-strong) !important;
-  -webkit-backdrop-filter: blur(20px);
-  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px) saturate(1.4);
+  backdrop-filter: blur(20px) saturate(1.4);
   color: var(--text-1) !important;
 }
 .room-menu-item {
