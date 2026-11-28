@@ -131,6 +131,8 @@ components:
     width: "min(320px, 70vw)"
 ---
 
+> **Out of date (2026-11-28):** this describes v1, the flat "Window Seat" room. Nook now paints four rooms on a canvas (`src/lib/scenes.js`) with a shared interface palette in `src/app/theme.css`. Run `/impeccable document` to refresh it.
+
 # Design System: Window Seat
 
 ## Overview

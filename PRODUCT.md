@@ -20,13 +20,13 @@ The user left time-of-day breadth to Claude ("surprise me"): night is the primar
 
 ## Product Purpose
 
-Window Seat is a pomodoro study timer that is also a place: a small room at night seen from the desk. The timer and the ambience are one thing, so the user does not need a timer tab plus a music tab.
+Nook is a pomodoro study timer that is also a place: a set of cozy rooms (a rainy study, a Christmas cabin, a café, a forest cabin). In each room something changes as you focus, so the timer and the ambience are one thing and the user does not need a timer tab plus a music tab.
 
 Success: the user starts a session without thinking, trusts the time it shows, and comes back because it feels good to sit there.
 
 ## Positioning
 
-Comparable tools split in two: plain, reliable timers (Pomofocus) and atmospheric study spaces (Flocus, LifeAt) that often bolt a timer onto a background and a stream. Window Seat makes the scene itself the timer: a candle burns down over the focus session and the room changes for breaks. Ambient sound is generated in the browser, so it works offline, with no ads, licensing, or stream to buffer.
+Comparable tools split in two: plain, reliable timers (Pomofocus) and atmospheric study spaces (Flocus, LifeAt) that often bolt a timer onto a background and a stream. Nook makes the scene itself the timer: in each room something burns down, lights up, empties or grows over the focus session, and the room relaxes for breaks. Ambient sound is generated in the browser, so it works offline, with no ads, licensing, or stream to buffer.
 
 ## Operating Context
 
@@ -51,11 +51,11 @@ Confirmed:
 
 Out of scope for v1: accounts, sync between devices, analytics dashboards, paywalls, co-working rooms, heavy gamification, installable PWA.
 
-Terminology: "candle" = one completed focus session.
+Terminology: a "room" is a scene the user picks in Settings; each room has its own timer object (candle, tree lights, latte, sprout) and its own sound mix.
 
 ## Brand Commitments
 
-Name: Window Seat (working name chosen with the user). Voice: calm, warm, brief. No exclamation marks or productivity hype.
+Name: Nook (renamed from the working name Window Seat on 2026-11-28 at the user's request: one short, simple word). Voice: calm, warm, brief. No exclamation marks or productivity hype.
 
 ## Evidence on Hand
 

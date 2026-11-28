@@ -2,7 +2,6 @@
 @import "tw-animate-css";
 @import "shadcn/tailwind.css";
 @import "./theme.css";
-@import "./room.css";
 
 @custom-variant dark (&:is(.dark *));
 
@@ -50,7 +49,7 @@
 }
 
 :root {
-  /* shadcn tokens follow the active Window Seat theme (src/app/theme.css). */
+  /* shadcn tokens follow the Nook palette in src/app/theme.css. */
   --background: var(--wall);
   --foreground: var(--ink);
   --card: var(--panel);

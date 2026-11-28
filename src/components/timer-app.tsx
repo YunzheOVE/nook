@@ -1,14 +1,14 @@
 "use client";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Maximize2, Settings2, Volume2, VolumeX, AudioLines } from "lucide-react";
-import { DEFAULT_SETTINGS, DEFAULT_SOUNDS, MODE_LABELS, type Mode } from "@/config";
+import { DEFAULT_SETTINGS, DEFAULT_SOUNDS, MODE_LABELS, SCENE_LABELS, SCENE_SOUNDS, type Mode, type SceneId, type Settings } from "@/config";
 import { useStored } from "@/hooks/use-stored";
 import { Ambience } from "@/lib/audio";
 import { embedUrl } from "@/lib/music-link";
 import {
   advance, applySettings, dayKey, durationOf, initialState, pause, remainingAt, reset, start, tick, type TimerState,
 } from "@/lib/timer";
-import { Room } from "@/components/room";
+import { SceneCanvas } from "@/components/scene-canvas";
 import { SettingsPanel } from "@/components/settings-panel";
 import { SoundsPanel } from "@/components/sounds-panel";
 import { Button } from "@/components/ui/button";
@@ -21,7 +21,7 @@ const fmt = (ms: number) => {
 const FRESH_TIMER = initialState(DEFAULT_SETTINGS, 0);
 
 const FINISHED_COPY: Record<Mode, string> = {
-  focus: "Candle burned down. Time for a break.",
+  focus: "Focus session done. Time for a break.",
   short: "Break's over. Back to the desk.",
   long: "Long break's over. Ready when you are.",
 };
@@ -79,10 +79,6 @@ export function TimerApp() {
     if (ownAudio.current) ownAudio.current.volume = sounds.master * sounds.custom;
   }, [sounds]);
 
-  useEffect(() => {
-    document.documentElement.dataset.theme = settings.theme;
-  }, [settings.theme]);
-
   // Keep an idle timer in step with changed lengths.
   useEffect(() => {
     if (ready) setTimer((t) => applySettings(t, settings));
@@ -94,7 +90,7 @@ export function TimerApp() {
       setAnnounce(text);
       if (settings.chime) void getAmbience().chime();
       if (settings.notifications && "Notification" in window && Notification.permission === "granted" && document.hidden) {
-        new Notification("Window Seat", { body: text, silent: true });
+        new Notification("Nook", { body: text, silent: true });
       }
     },
     [settings.chime, settings.notifications, getAmbience],
@@ -123,7 +119,7 @@ export function TimerApp() {
   useEffect(() => {
     document.title = running || timer.status === "paused"
       ? `${fmt(remaining)} · ${MODE_LABELS[timer.mode]}`
-      : "Window Seat";
+      : "Nook";
   }, [remaining, running, timer.status, timer.mode]);
 
   const toggle = useCallback(() => {
@@ -173,16 +169,37 @@ export function TimerApp() {
     return () => window.removeEventListener("keydown", onKey);
   }, [toggle]);
 
+  // Picking a room brings its own sound mix along.
+  const changeSettings = (next: Settings) => {
+    if (next.scene !== settings.scene) setSounds((s) => ({ ...s, levels: SCENE_SOUNDS[next.scene] }));
+    setSettings(next);
+  };
+
+  // A link like ?room=xmas opens that room (handy for sharing a favourite).
+  useEffect(() => {
+    if (!settingsReady) return;
+    const room = new URLSearchParams(window.location.search).get("room");
+    if (room && room in SCENE_LABELS && room !== settings.scene) changeSettings({ ...settings, scene: room as SceneId });
+    // runs once, when saved settings have loaded
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [settingsReady]);
+
   const embed = embedUrl(sounds.musicLink);
   const roundText =
     timer.mode === "focus" ? `Focus, ${timer.round} of ${settings.roundsBeforeLongBreak}` : MODE_LABELS[timer.mode];
 
   return (
     <div className="app" data-calm={settings.calmMotion} data-focus={focusRunning} data-ready={ready}>
-      <Room mode={timer.mode} running={running} fraction={focusFraction} candlesToday={candlesToday} />
+      <SceneCanvas
+        scene={settings.scene}
+        progress={focusFraction}
+        rest={timer.mode !== "focus"}
+        lit={focusRunning}
+        calm={settings.calmMotion}
+      />
 
       <header className="ui-top">
-        <span className="ui-brand" translate="no">Window Seat</span>
+        <span className="ui-brand" translate="no">Nook</span>
         <nav className="ui-tools" aria-label="Room controls">
           <div className="ui-hideable">
             <Button variant="ghost" onClick={() => setPanel("sounds")}>
@@ -204,7 +221,7 @@ export function TimerApp() {
       </header>
 
       <main className="ui-center">
-        <h1 className="sr-only">Window Seat study timer</h1>
+        <h1 className="sr-only">Nook study timer</h1>
         <p className="ui-clock" role="timer" aria-label={`${fmt(remaining)} left`}>
           {fmt(remaining).split("").map((c, i) => (
             <span key={i} className={c === ":" ? "ui-colon" : "ui-digit"}>{c}</span>
@@ -230,12 +247,16 @@ export function TimerApp() {
           Restart
         </button>
         <button className="ui-primary" onClick={toggle} aria-keyshortcuts="Space">
-          {running ? "Pause" : timer.status === "paused" ? "Resume" : timer.mode === "focus" ? "Light the candle" : "Start break"}
+          {running ? "Pause" : timer.status === "paused" ? "Resume" : timer.mode === "focus" ? "Start focus" : "Start break"}
         </button>
         <button className="ui-secondary" onClick={skip}>
           Skip
         </button>
       </div>
+
+      <p className="ui-today">
+        {candlesToday === 0 ? "No focus sessions yet today" : `${candlesToday} focus ${candlesToday === 1 ? "session" : "sessions"} today`}
+      </p>
 
       <p className="sr-only" aria-live="polite">{announce}</p>
 
@@ -262,7 +283,7 @@ export function TimerApp() {
         fileName={fileName}
         onFile={onFile}
       />
-      <SettingsPanel open={panel === "settings"} onOpenChange={(o) => setPanel(o ? "settings" : null)} settings={settings} onChange={setSettings} />
+      <SettingsPanel open={panel === "settings"} onOpenChange={(o) => setPanel(o ? "settings" : null)} settings={settings} onChange={changeSettings} />
     </div>
   );
 }

@@ -1,5 +1,20 @@
 /* The text and controls that sit on top of the room. */
 
+/* The painted room fills the screen; its 16:9 canvas is centred and cropped to cover. */
+.scene {
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+  background: var(--wall-deep);
+}
+.scene canvas {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  translate: -50% -50%;
+  display: block;
+}
+
 button,
 input,
 [role="slider"] {
@@ -37,7 +52,7 @@ input,
 .ui-hideable {
   transition: opacity 0.5s var(--ease-out);
 }
-/* Focus mode: nothing to fiddle with while the candle burns. Pause brings it all back. */
+/* Focus mode: nothing to fiddle with while you focus. Pause brings it all back. */
 .app[data-focus="true"] .ui-hideable {
   opacity: 0;
   pointer-events: none;
@@ -50,7 +65,7 @@ input,
   position: fixed;
   z-index: 5;
   left: 50%;
-  top: calc((var(--window-top) + var(--window-bottom)) / 2 - 1vh);
+  top: 30vh;
   translate: -50% -50%;
   width: min(92vw, 640px);
   display: flex;
@@ -63,21 +78,24 @@ input,
   font-size: 16px;
   font-weight: 600;
   color: var(--ink-soft);
+  text-shadow: 0 1px 8px rgb(0 0 0 / 0.7);
 }
 .ui-clock {
   font-family: var(--font-young-serif);
   font-size: clamp(64px, min(11vw, 19vh), 160px);
   line-height: 1;
   color: var(--moon);
+  /* soft halo, not a hard offset: keeps the digits readable over busy windows */
+  text-shadow: 0 2px 24px rgb(0 0 0 / 0.5);
   transition: opacity 0.4s var(--ease-out);
 }
 /* Until saved state loads, show the room only, so a restored session doesn't flash its defaults. */
-.app[data-ready="false"] :is(.ui-clock, .ui-actions, .ui-mode, .room-shelf, .room-candle) {
+.app[data-ready="false"] :is(.ui-clock, .ui-actions, .ui-mode, .ui-today) {
   opacity: 0;
 }
 .ui-actions,
 .ui-mode,
-.room-shelf {
+.ui-today {
   transition: opacity 0.4s var(--ease-out);
 }
 .ui-digit {
@@ -102,6 +120,7 @@ input,
   font-size: clamp(17px, 1.6vw, 22px);
   font-weight: 600;
   color: var(--moon);
+  text-shadow: 0 1px 8px rgb(0 0 0 / 0.8);
   transition: background 0.2s, border-color 0.2s;
 }
 .ui-task::placeholder {
@@ -117,7 +136,7 @@ input,
   position: fixed;
   z-index: 5;
   left: 50%;
-  top: calc(var(--desk-top) + 7vh + 22px);
+  bottom: max(3.5vh, calc(env(safe-area-inset-bottom) + 12px));
   translate: -50% 0;
   display: flex;
   align-items: center;
@@ -148,18 +167,29 @@ input,
   border-radius: 999px;
   border: 1px solid color-mix(in oklab, var(--wax) 35%, transparent);
   color: var(--wax);
+  background: rgb(10 8 16 / 0.3);
   font-size: 15px;
   font-weight: 700;
   transition: background 0.2s, opacity 0.2s;
 }
 .ui-secondary:hover:not(:disabled) {
-  background: color-mix(in oklab, var(--wax) 12%, transparent);
+  background: rgb(10 8 16 / 0.55);
 }
 .ui-secondary:disabled {
   opacity: 0.45;
   cursor: default;
 }
 
+.ui-today {
+  position: fixed;
+  z-index: 5;
+  left: max(clamp(16px, 3vw, 40px), env(safe-area-inset-left));
+  bottom: max(3.5vh, calc(env(safe-area-inset-bottom) + 12px));
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--ink-soft);
+  text-shadow: 0 1px 8px rgb(0 0 0 / 0.8);
+}
 
 .ui-player {
   position: fixed;
@@ -177,23 +207,6 @@ input,
   width: 100%;
   height: 152px;
   border: 0;
-}
-
-/* Morning: the room is light, so text on the desk goes dark. */
-[data-theme="morning"] .ui-secondary {
-  color: var(--ink);
-  border-color: color-mix(in oklab, var(--ink) 35%, transparent);
-}
-[data-theme="morning"] .ui-clock,
-[data-theme="morning"] .ui-task {
-  color: var(--ink);
-  caret-color: var(--ink);
-}
-[data-theme="morning"] .ui-task::placeholder {
-  color: var(--ink-muted);
-}
-[data-theme="morning"] .ui-mode {
-  color: var(--ink-soft);
 }
 
 @media (max-width: 640px) {
@@ -217,8 +230,8 @@ input,
     padding: 0 12px;
   }
 }
-@media (max-height: 560px) {
-  .room-shelf {
+@media (max-width: 640px), (max-height: 560px) {
+  .ui-today {
     display: none;
   }
 }

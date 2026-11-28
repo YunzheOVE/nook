@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96">
+  <title>Nook</title>
+  <defs>
+    <radialGradient id="light" cx="48" cy="68" r="34" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#ffb45e" stop-opacity=".5"/>
+      <stop offset="1" stop-color="#ffb45e" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="glass" x1="0" y1="20" x2="0" y2="76" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#1c2453"/>
+      <stop offset="1" stop-color="#3a3a6e"/>
+    </linearGradient>
+  </defs>
+  <rect width="96" height="96" rx="22" fill="#10132a"/>
+  <path d="M20 78V44a28 28 0 0 1 56 0v34z" fill="#2a3266"/>
+  <path d="M26 76V45a22 22 0 0 1 44 0v31z" fill="url(#glass)"/>
+  <rect x="26" y="44" width="44" height="3" fill="#2a3266"/>
+  <circle cx="38" cy="34" r="1.6" fill="#d9d6ea"/>
+  <circle cx="57" cy="30" r="1.2" fill="#d9d6ea"/>
+  <circle cx="61" cy="39" r="1" fill="#d9d6ea"/>
+  <circle cx="48" cy="68" r="34" fill="url(#light)"/>
+  <rect x="14" y="76" width="68" height="6" rx="3" fill="#2a3266"/>
+  <path d="M48 52c6 7 8.5 11.5 8.5 15.5a8.5 8.5 0 0 1-17 0c0-4 2.5-8.5 8.5-15.5z" fill="#ffb45e"/>
+  <path d="M48 61c3 3.6 4.2 5.8 4.2 7.6a4.2 4.2 0 0 1-8.4 0c0-1.8 1.2-4 4.2-7.6z" fill="#ffe2a8"/>
+</svg>

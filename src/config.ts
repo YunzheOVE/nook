@@ -1,8 +1,8 @@
-// Defaults for Window Seat. Change a value here to change what a new visitor starts with;
+// Defaults for Nook. Change a value here to change what a new visitor starts with;
 // anyone can still override these in the in-app Settings and Sounds panels.
 
 export type Mode = "focus" | "short" | "long";
-export type ThemeName = "night" | "dusk" | "morning";
+export type SceneId = "study" | "xmas" | "cafe" | "forest";
 export type SoundId = "rain" | "fire" | "cafe" | "brown" | "lofi";
 
 export type Settings = {
@@ -12,7 +12,7 @@ export type Settings = {
   autoStartFocus: boolean;
   chime: boolean;
   notifications: boolean;
-  theme: ThemeName;
+  scene: SceneId;
   calmMotion: boolean; // stops rain and flicker; also follows the system's reduced-motion setting
 };
 
@@ -30,7 +30,7 @@ export const DEFAULT_SETTINGS: Settings = {
   autoStartFocus: false,
   chime: true,
   notifications: false,
-  theme: "night",
+  scene: "study",
   calmMotion: false,
 };
 
@@ -47,6 +47,21 @@ export const SOUND_LABELS: Record<SoundId, string> = {
   cafe: "Café murmur",
   brown: "Brown noise",
   lofi: "Lo-fi pad",
+};
+
+export const SCENE_LABELS: Record<SceneId, string> = {
+  study: "Rainy study",
+  xmas: "Christmas cabin",
+  cafe: "Café",
+  forest: "Forest cabin",
+};
+
+// Picking a room also switches to the sound mix that belongs to it.
+export const SCENE_SOUNDS: Record<SceneId, Record<SoundId, number>> = {
+  study: { rain: 0.55, fire: 0, cafe: 0, brown: 0, lofi: 0.3 },
+  xmas: { rain: 0, fire: 0.6, cafe: 0, brown: 0.15, lofi: 0.3 },
+  cafe: { rain: 0.25, fire: 0, cafe: 0.5, brown: 0, lofi: 0.35 },
+  forest: { rain: 0.6, fire: 0.15, cafe: 0, brown: 0.1, lofi: 0.15 },
 };
 
 export const SOUND_PRESETS: { name: string; levels: Record<SoundId, number> }[] = [

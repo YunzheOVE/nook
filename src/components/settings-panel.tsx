@@ -1,5 +1,5 @@
 "use client";
-import { DEFAULT_SETTINGS, LIMITS, type Mode, type Settings, type ThemeName } from "@/config";
+import { DEFAULT_SETTINGS, LIMITS, SCENE_LABELS, type Mode, type SceneId, type Settings } from "@/config";
 import { Button } from "@/components/ui/button";
 import { Field, FieldContent, FieldDescription, FieldGroup, FieldLabel, FieldLegend, FieldSeparator, FieldSet } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
@@ -116,16 +116,20 @@ export function SettingsPanel({ open, onOpenChange, settings, onChange }: Props)
           <FieldSet>
             <FieldLegend>Room</FieldLegend>
             <ToggleGroup
-              aria-label="Theme"
-              value={[settings.theme]}
-              onValueChange={(v) => v[0] && set({ theme: v[0] as ThemeName })}
+              aria-label="Room"
+              value={[settings.scene]}
+              onValueChange={(v) => v[0] && set({ scene: v[0] as SceneId })}
               variant="outline"
+              className="flex-wrap"
             >
-              <ToggleGroupItem value="night">Night</ToggleGroupItem>
-              <ToggleGroupItem value="dusk">Dusk</ToggleGroupItem>
-              <ToggleGroupItem value="morning">Morning</ToggleGroupItem>
+              {(Object.keys(SCENE_LABELS) as SceneId[]).map((id) => (
+                <ToggleGroupItem key={id} value={id}>
+                  {SCENE_LABELS[id]}
+                </ToggleGroupItem>
+              ))}
             </ToggleGroup>
-            <Toggle id="calm" label="Calm motion" hint="Stills the rain and the flame." checked={settings.calmMotion} onChecked={(v) => set({ calmMotion: v })} />
+            <FieldDescription>Each room comes with its own sound mix, which you can change in Sounds.</FieldDescription>
+            <Toggle id="calm" label="Calm motion" hint="Stills the weather and the flames." checked={settings.calmMotion} onChecked={(v) => set({ calmMotion: v })} />
           </FieldSet>
 
           <FieldSeparator />
