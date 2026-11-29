@@ -30,6 +30,79 @@ select,
   opacity: 1;
 }
 
+/* Detailed photography has brighter highlights than the procedural rooms. Tint only
+   the floating glass, not the scenery (including the portal-mounted panels). */
+.app[data-art="hybrid"],
+body:has(.app[data-art="hybrid"]) :is(.drawer, .gallery) {
+  --glass: rgb(14 22 36 / 0.28);
+  --glass-strong: rgb(15 22 35 / 0.55);
+  --text-2: rgb(255 255 255 / 0.82);
+  --text-3: rgb(255 255 255 / 0.7);
+  --glass-text-shadow: 0 1px 4px rgb(0 0 0 / 0.62);
+}
+.app[data-art="hybrid"] .ui-clock {
+  text-shadow: 0 2px 7px rgb(9 15 30 / 0.55), 0 6px 32px rgb(9 15 30 / 0.38);
+}
+
+/* Clickable things in the room: invisible until you point at them, then a soft glow and a label */
+.spots-layer {
+  position: fixed;
+  inset: 0;
+  z-index: 1;
+  overflow: hidden;
+  pointer-events: none;
+}
+.spots {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  translate: -50% -50%;
+}
+.spot {
+  position: absolute;
+  pointer-events: auto;
+  border-radius: 999px;
+  cursor: pointer;
+  background: radial-gradient(closest-side, rgb(255 230 190 / 0.22), transparent);
+  opacity: 0;
+  transition: opacity 0.25s var(--ease-out);
+}
+.spot:focus-visible {
+  opacity: 1;
+  outline: 2px solid var(--glass-line-hover);
+  outline-offset: 2px;
+}
+@media (hover: hover) and (pointer: fine) {
+  .spot:hover {
+    opacity: 1;
+  }
+}
+.spot:active {
+  opacity: 0.6;
+}
+.spot-label {
+  position: absolute;
+  left: 50%;
+  top: 100%;
+  translate: -50% 6px;
+  padding: 5px 12px;
+  border-radius: 999px;
+  border: 1px solid var(--glass-line);
+  background: var(--glass-strong);
+  -webkit-backdrop-filter: var(--glass-blur);
+  backdrop-filter: var(--glass-blur);
+  box-shadow: var(--glass-edge);
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text-1);
+  text-shadow: var(--glass-text-shadow);
+  white-space: nowrap;
+}
+.app[data-focus="true"][data-quiet="true"] .spots-layer,
+.app[data-panel] .spots-layer {
+  visibility: hidden;
+}
+
 /* ---------- Glass building blocks ---------- */
 .glass,
 .glass-pill,
@@ -209,8 +282,9 @@ select,
   margin-bottom: 18px;
 }
 /* hidden while focusing, but keeps its space so the clock doesn't jump */
-.mode-tabs[hidden] {
-  display: flex;
+/* keeps its space while a focus session runs, so the clock and buttons never move
+   (not [hidden]: Tailwind's reset forces display:none on that) */
+.mode-tabs[data-away] {
   visibility: hidden;
 }
 .mode-tabs button {
@@ -249,8 +323,15 @@ select,
   width: 0.32em;
   translate: 0 -0.06em;
 }
+.ui-meta {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 64px;
+}
 .ui-mode {
-  margin-top: 10px;
   font-size: 18px;
   font-weight: 600;
   color: var(--text-1);
@@ -277,7 +358,6 @@ select,
 .ui-progress {
   width: 100%;
   height: 4px;
-  margin: 22px 0 6px;
   border-radius: 999px;
   background: rgb(255 255 255 / 0.18);
   overflow: hidden;
@@ -296,8 +376,7 @@ select,
   gap: 10px;
   width: 100%;
   height: 52px;
-  margin-top: 22px;
-  padding: 0 18px;
+  padding: 0 8px 0 18px;
   border-radius: 999px;
   transition: background 0.2s ease, border-color 0.2s ease;
 }
@@ -345,6 +424,143 @@ select,
 }
 .task-pill[data-locked="true"]:has(.ui-task:placeholder-shown) {
   visibility: hidden;
+}
+
+/* ---------- Task queue: next tasks drop down over the buttons, so nothing below moves ---------- */
+.task-wrap {
+  position: relative;
+  z-index: 2;
+  width: 100%;
+  margin-top: 22px;
+}
+.task-more {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex: none;
+  height: 36px;
+  padding: 0 10px;
+  border-radius: 999px;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--text-2);
+  transition: color 0.2s ease, background 0.2s ease;
+}
+.task-more svg {
+  width: 18px;
+  height: 18px;
+  transition: rotate 0.2s var(--ease-out);
+}
+.task-more[aria-expanded="true"] svg {
+  rotate: 180deg;
+}
+@media (hover: hover) and (pointer: fine) {
+  .task-more:hover {
+    color: var(--text-1);
+    background: rgb(255 255 255 / 0.1);
+  }
+}
+.task-queue {
+  position: absolute;
+  top: calc(100% + 8px);
+  left: 0;
+  right: 0;
+  padding: 6px;
+  border-radius: 24px;
+  border: 1px solid var(--glass-line);
+  /* darker than the clear glass: it sits over the buttons and must stay readable */
+  background: rgb(16 19 42 / 0.62);
+  -webkit-backdrop-filter: var(--glass-blur);
+  backdrop-filter: var(--glass-blur);
+  box-shadow: var(--glass-edge), 0 12px 32px rgb(0 0 0 / 0.3);
+  text-shadow: var(--glass-text-shadow);
+  transform-origin: top center;
+  transition: opacity 0.18s var(--ease-out), scale 0.18s var(--ease-out);
+  @starting-style {
+    opacity: 0;
+    scale: 0.97;
+  }
+}
+.task-queue ul {
+  display: flex;
+  flex-direction: column;
+  max-height: 40vh;
+  overflow-y: auto;
+}
+.task-queue li {
+  display: flex;
+  align-items: center;
+  border-radius: 18px;
+  transition: background 0.15s ease;
+}
+@media (hover: hover) and (pointer: fine) {
+  .task-queue li:hover {
+    background: rgb(255 255 255 / 0.08);
+  }
+}
+.task-queue-pick {
+  flex: 1;
+  min-width: 0;
+  height: 44px;
+  padding: 0 12px;
+  text-align: left;
+  font-size: 16px;
+  font-weight: 500;
+  color: var(--text-1);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.task-queue-drop {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 36px;
+  height: 36px;
+  margin-right: 4px;
+  border-radius: 50%;
+  color: var(--text-3);
+}
+.task-queue-drop svg {
+  width: 16px;
+  height: 16px;
+}
+@media (hover: hover) and (pointer: fine) {
+  .task-queue-drop:hover {
+    color: var(--text-1);
+    background: rgb(255 255 255 / 0.1);
+  }
+}
+.task-queue-add {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 44px;
+  padding: 0 12px;
+  color: var(--text-3);
+}
+.task-queue ul + .task-queue-add {
+  border-top: 1px solid rgb(255 255 255 / 0.1);
+  margin-top: 4px;
+}
+.task-queue-add svg {
+  width: 16px;
+  height: 16px;
+  flex: none;
+}
+.task-queue-add input {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  border: 0;
+  background: transparent;
+  font-size: 16px;
+  color: var(--text-1);
+  caret-color: var(--cta);
+  outline: none;
+}
+.task-queue-add input::placeholder {
+  color: var(--text-3);
 }
 
 .ui-actions {

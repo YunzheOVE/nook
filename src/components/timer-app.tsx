@@ -1,20 +1,23 @@
 "use client";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { AudioLines, BarChart3, Check, ChevronDown, LayoutGrid, Maximize2, Pause, Play, RotateCcw, Settings2, SkipForward } from "lucide-react";
-import { DEFAULT_SETTINGS, DEFAULT_SOUNDS, MODE_LABELS, levelsOf, type Mode, type SoundId } from "@/config";
+import { DEFAULT_SETTINGS, DEFAULT_SOUNDS, MODE_LABELS, levelsOf, switchSound, type Mode, type SoundId } from "@/config";
 import { useStored } from "@/hooks/use-stored";
 import { Ambience } from "@/lib/audio";
+import { customAudioGain } from "@/lib/audio-mix";
+import { musicTrack } from "@/lib/music-tracks";
 import { EMPTY_LOG, finishTask, logSession, toggleTask, type FocusLog } from "@/lib/focus-log";
 import { embedUrl } from "@/lib/music-link";
 import {
   advance, applySettings, dayKey, durationOf, initialState, pause, remainingAt, reset, setMode, start, tick, type TimerState,
 } from "@/lib/timer";
-import { AVAILABLE_ROOMS, roomById } from "@/rooms";
+import { AVAILABLE_ROOMS, roomById, type Spot } from "@/rooms";
 import { RoomGallery } from "@/components/room-gallery";
 import { SceneCanvas } from "@/components/scene-canvas";
 import { SettingsPanel } from "@/components/settings-panel";
 import { SoundsPanel } from "@/components/sounds-panel";
 import { StatsPanel } from "@/components/stats-panel";
+import { TaskPill } from "@/components/task-pill";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 
 const fmt = (ms: number) => {
@@ -43,12 +46,14 @@ export function TimerApp() {
   const [storedSounds, setSounds] = useStored("ws.sounds", DEFAULT_SOUNDS);
   // sounds saved before newer channels existed: fill in the missing ones
   const sounds = useMemo(
-    () => ({ ...storedSounds, levels: levelsOf(storedSounds.levels), off: storedSounds.off ?? [] }),
+    () => ({ ...storedSounds, levels: levelsOf(storedSounds.levels), off: storedSounds.off ?? [], musicTrack: musicTrack(storedSounds.musicTrack).id }),
     [storedSounds],
   );
   const [timer, setTimer, timerReady] = useStored<TimerState>("ws.timer", FRESH_TIMER);
   const [log, setLog] = useStored<FocusLog>("ws.log", EMPTY_LOG);
   const [task, setTask] = useStored("ws.task", "");
+  const [lamp, setLamp] = useStored("ws.lamp", true);
+  const [roomSound, setRoomSound] = useState(false); // a sound switched on from the room plays right away
   const [now, setNow] = useState(0); // set on mount; reading the clock during prerender is not allowed
   const [muted, setMuted] = useState(false);
   const [panel, setPanel] = useState<Panel | null>(null);
@@ -84,6 +89,7 @@ export function TimerApp() {
   const getAmbience = useCallback(() => {
     if (!ambience.current) {
       ambience.current = new Ambience();
+      ambience.current.setMusicTrack(sounds.musicTrack);
       ambience.current.setLevels(roomLevels);
       ambience.current.setMaster(sounds.master);
     }
@@ -96,8 +102,14 @@ export function TimerApp() {
     timerRef.current = timer;
   });
 
+  // Fast refresh and component unmount must never leave old audio engines playing.
+  useEffect(() => () => {
+    ambience.current?.dispose();
+    ambience.current = null;
+  }, []);
+
   // Sound plays while a session runs (breaks too, unless paused for breaks) and while you adjust the mixer.
-  const soundOn = (running && (timer.mode === "focus" || !sounds.pauseOnBreak)) || panel === "sounds";
+  const soundOn = (running && (timer.mode === "focus" || !sounds.pauseOnBreak)) || panel === "sounds" || roomSound;
   useEffect(() => {
     if (soundOn && !muted) void getAmbience().play();
     else ambience.current?.stop();
@@ -111,9 +123,10 @@ export function TimerApp() {
   const levelsKey = JSON.stringify(roomLevels);
   useEffect(() => {
     ambience.current?.setLevels(JSON.parse(levelsKey));
+    ambience.current?.setMusicTrack(sounds.musicTrack);
     ambience.current?.setMaster(sounds.master);
-    if (ownAudio.current) ownAudio.current.volume = sounds.master * sounds.custom;
-  }, [levelsKey, sounds.master, sounds.custom]);
+    if (ownAudio.current) ownAudio.current.volume = customAudioGain(sounds.master, sounds.custom);
+  }, [levelsKey, sounds.master, sounds.custom, sounds.musicTrack]);
 
   // Keep an idle timer in step with changed lengths.
   useEffect(() => {
@@ -173,9 +186,13 @@ export function TimerApp() {
     if (document.fullscreenElement) void document.exitFullscreen();
     else void document.documentElement.requestFullscreen?.().catch(() => {});
   };
-  const completeTask = () => {
-    setLog((l) => finishTask(l, Date.now(), task));
-    setTask("");
+
+  const spotOn = (s: Spot) => (s.id === "lamp" ? lamp : roomLevels[s.id] > 0);
+  const toggleSpot = (s: Spot) => {
+    if (s.id === "lamp") return setLamp((l) => !l);
+    const on = !spotOn(s);
+    setSounds((prev) => switchSound({ ...prev, off: prev.off ?? [] }, s.id as SoundId, on));
+    if (on) setRoomSound(true);
   };
 
   const onFile = (file: File | null) => {
@@ -188,7 +205,7 @@ export function TimerApp() {
       return;
     }
     el.src = URL.createObjectURL(file);
-    el.volume = sounds.master * sounds.custom;
+    el.volume = customAudioGain(sounds.master, sounds.custom);
     setFileName(file.name);
     if (!muted) void el.play().catch(() => {});
   };
@@ -233,13 +250,15 @@ export function TimerApp() {
   const audioState = muted ? "Muted" : soundOn ? "Playing" : "Ready";
 
   return (
-    <div className="app" data-panel={panel ?? undefined} data-calm={settings.calmMotion} data-focus={focusRunning} data-quiet={quiet} data-ready={ready}>
+    <div className="app" data-panel={panel ?? undefined} data-calm={settings.calmMotion} data-focus={focusRunning} data-quiet={quiet} data-ready={ready} data-art={room.hybrid ? "hybrid" : "code"}>
       <SceneCanvas
         room={room}
-        progress={settings.dynamicScenery ? focusFraction : 1}
-        rest={timer.mode !== "focus"}
-        lit={focusRunning}
+        sky={settings.sky}
+        lamp={lamp}
+        rain={roomLevels.rain > 0}
         calm={settings.calmMotion}
+        isOn={spotOn}
+        onSpot={toggleSpot}
       />
 
       <header className="ui-top">
@@ -272,7 +291,7 @@ export function TimerApp() {
 
       <main className="ui-center">
         <h1 className="sr-only">Nook study timer</h1>
-        <div className="mode-tabs" role="group" aria-label="Session type" hidden={focusRunning}>
+        <div className="mode-tabs" role="group" aria-label="Session type" data-away={focusRunning || undefined}>
           {MODES.map((m) => (
             <button key={m} type="button" aria-pressed={timer.mode === m} onClick={() => setTimer((t) => (t.mode === m ? t : setMode(t, settings, m)))}>
               {MODE_LABELS[m]}
@@ -284,6 +303,8 @@ export function TimerApp() {
             <span key={i} className={c === ":" ? "ui-colon" : "ui-digit"}>{c}</span>
           ))}
         </p>
+        {/* one fixed-height slot for the mode line or the progress bar, so the task and buttons never move */}
+        <div className="ui-meta">
         {focusRunning ? (
           <div className="ui-progress" role="progressbar" aria-label="Session progress" aria-valuenow={Math.round((1 - focusFraction) * 100)} aria-valuemin={0} aria-valuemax={100}>
             <span style={{ width: `${(1 - focusFraction) * 100}%` }} />
@@ -297,26 +318,8 @@ export function TimerApp() {
             <Dots done={cycleDone} total={settings.roundsBeforeLongBreak} current={timer.mode === "focus" ? timer.round - 1 : -1} />
           </>
         )}
-        <div className="task-pill" data-locked={focusRunning}>
-          {task.trim() && (
-            <button type="button" className="task-check" aria-label={`Mark "${task.trim()}" done`} onClick={completeTask}>
-              <Check aria-hidden="true" />
-            </button>
-          )}
-          <label className="sr-only" htmlFor="task">What are you working on?</label>
-          <input
-            id="task"
-            name="task"
-            autoComplete="off"
-            className="ui-task"
-            placeholder="What are you working on?"
-            value={task}
-            readOnly={focusRunning}
-            maxLength={80}
-            onChange={(e) => setTask(e.target.value)}
-            onKeyDown={(e) => e.key === "Enter" && (e.target as HTMLInputElement).blur()}
-          />
         </div>
+        <TaskPill task={task} setTask={setTask} locked={focusRunning} onDone={(t) => setLog((l) => finishTask(l, Date.now(), t))} />
         <div className="ui-actions">
           <button type="button" className="glass-round" onClick={restart} disabled={timer.status === "idle"} aria-label="Restart" title="Restart">
             <RotateCcw aria-hidden="true" />
@@ -361,7 +364,7 @@ export function TimerApp() {
       )}
       <audio ref={ownAudio} loop hidden />
 
-      <RoomGallery open={panel === "rooms"} onOpenChange={panelChange("rooms")} current={room.id} onPick={pickRoom} />
+      <RoomGallery open={panel === "rooms"} onOpenChange={panelChange("rooms")} current={room.id} onPick={pickRoom} sky={settings.sky} />
       <SoundsPanel
         open={panel === "sounds"}
         onOpenChange={(o) => {

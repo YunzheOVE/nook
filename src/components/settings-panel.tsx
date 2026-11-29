@@ -1,7 +1,7 @@
 "use client";
 import { useState } from "react";
 import { Check, ChevronDown, ChevronUp } from "lucide-react";
-import { CHIME_LABELS, DEFAULT_SETTINGS, LIMITS, type ChimeId, type Mode, type Settings } from "@/config";
+import { CHIME_LABELS, DEFAULT_SETTINGS, LIMITS, SKY_LABELS, type ChimeId, type Mode, type Settings, type Sky } from "@/config";
 import { type FocusLog } from "@/lib/focus-log";
 import { dayKey } from "@/lib/timer";
 import { Sheet, SheetContent, SheetDescription, SheetTitle } from "@/components/ui/sheet";
@@ -98,11 +98,21 @@ export function SettingsPanel({ open, onOpenChange, settings, onChange, log, now
         </div>
 
         <div className="drawer-section">
+          <p className="drawer-label" id="sky-label">Time outside</p>
+          <div className="chips" role="group" aria-labelledby="sky-label">
+            {(Object.keys(SKY_LABELS) as Sky[]).map((k) => (
+              <button key={k} type="button" className="chip" aria-pressed={settings.sky === k} onClick={() => set({ sky: k })}>
+                {SKY_LABELS[k]}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        <div className="drawer-section">
           <p className="drawer-label">Focus behavior</p>
           <ToggleRow id="auto-breaks" label="Auto-start breaks" checked={settings.autoStartBreaks} onChecked={(v) => set({ autoStartBreaks: v })} />
           <ToggleRow id="auto-focus" label="Auto-start focus after a break" checked={settings.autoStartFocus} onChecked={(v) => set({ autoStartFocus: v })} />
           <ToggleRow id="auto-fade" label="Auto-fade UI while focusing" checked={settings.autoFade} onChecked={(v) => set({ autoFade: v })} />
-          <ToggleRow id="scenery" label="Dynamic scenery progress" hint="Turn off to save battery." checked={settings.dynamicScenery} onChecked={(v) => set({ dynamicScenery: v })} />
           <ToggleRow id="calm" label="Calm motion" hint="Stills the weather and the flames." checked={settings.calmMotion} onChecked={(v) => set({ calmMotion: v })} />
         </div>
 

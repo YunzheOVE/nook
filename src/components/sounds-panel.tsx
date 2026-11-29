@@ -1,8 +1,9 @@
 "use client";
 import { useRef } from "react";
 import { AudioLines, Bug, CloudRain, Coffee, FileAudio, Flame, Music2, TrainFront, Waves, Wind, X } from "lucide-react";
-import type { SoundId, SoundSettings } from "@/config";
+import { switchSound, type SoundId, type SoundSettings } from "@/config";
 import { embedUrl } from "@/lib/music-link";
+import { MUSIC_TRACKS, musicTrack } from "@/lib/music-tracks";
 import type { Room } from "@/rooms";
 import { Sheet, SheetContent, SheetDescription, SheetTitle } from "@/components/ui/sheet";
 import { Slider } from "@/components/ui/slider";
@@ -30,16 +31,11 @@ export function SoundsPanel({ open, onOpenChange, room, sounds, onChange, fileNa
   const effective = (id: SoundId) => (sounds.off.includes(id) ? 0 : sounds.levels[id]);
   const activePreset = room.presets.find((p) => room.channels.every((c) => Math.abs(p.levels[c.id] - effective(c.id)) < 0.01));
   const linkOk = sounds.musicLink === "" || embedUrl(sounds.musicLink) !== null;
+  const selectedMusic = musicTrack(sounds.musicTrack);
 
   const setLevel = (id: SoundId, v: number) =>
     onChange({ ...sounds, levels: { ...sounds.levels, [id]: v }, off: sounds.off.filter((x) => x !== id) });
-  const setOn = (id: SoundId, on: boolean) => {
-    if (on) {
-      // switching on a silent channel gives it a sensible starting level
-      const levels = sounds.levels[id] > 0 ? sounds.levels : { ...sounds.levels, [id]: 0.4 };
-      onChange({ ...sounds, levels, off: sounds.off.filter((x) => x !== id) });
-    } else onChange({ ...sounds, off: [...sounds.off, id] });
-  };
+  const setOn = (id: SoundId, on: boolean) => onChange(switchSound(sounds, id, on));
 
   return (
     <Sheet modal={false} disablePointerDismissal open={open} onOpenChange={onOpenChange}>
@@ -77,18 +73,32 @@ export function SoundsPanel({ open, onOpenChange, room, sounds, onChange, fileNa
         <div className="drawer-section channels">
           {room.channels.map(({ id, label }) => {
             const Icon = ICONS[id];
+            const channelLabel = id === "lofi" ? "Lo-fi music" : label;
             return (
               <div key={id} className="channel" data-on={isOn(id)}>
                 <span className="channel-icon" aria-hidden="true"><Icon /></span>
                 <div className="channel-body">
                   <div className="row-between">
-                    <label className="channel-name" htmlFor={`sound-${id}`}>{label}</label>
-                    <Switch checked={isOn(id)} onCheckedChange={(v) => setOn(id, v)} aria-label={`${label} on`} />
+                    <label className="channel-name" htmlFor={`sound-${id}`}>{channelLabel}</label>
+                    <Switch checked={isOn(id)} onCheckedChange={(v) => setOn(id, v)} aria-label={`${channelLabel} on`} />
                   </div>
                   <div className="row-between">
-                    <Slider id={`sound-${id}`} aria-label={`${label} volume`} min={0} max={100} value={[Math.round(effective(id) * 100)]} onValueChange={(v) => setLevel(id, toPct(v))} />
+                    <Slider id={`sound-${id}`} aria-label={`${channelLabel} volume`} min={0} max={100} value={[Math.round(effective(id) * 100)]} onValueChange={(v) => setLevel(id, toPct(v))} />
                     <span className="value">{pct(effective(id))}</span>
                   </div>
+                  {id === "lofi" && (
+                    <div className="music-track-picker">
+                      <label className="sr-only" htmlFor="music-track">Choose a music track</label>
+                      <select id="music-track" value={selectedMusic.id} onChange={(e) => {
+                        onChange({ ...switchSound(sounds, "lofi", true), musicTrack: musicTrack(e.target.value).id });
+                      }}>
+                        {MUSIC_TRACKS.map((track) => (
+                          <option key={track.id} value={track.id}>{track.name}</option>
+                        ))}
+                      </select>
+                      <p className="music-track-meta">{selectedMusic.style} · {selectedMusic.artist}</p>
+                    </div>
+                  )}
                 </div>
               </div>
             );

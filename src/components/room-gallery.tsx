@@ -1,16 +1,19 @@
 "use client";
 import { useState } from "react";
 import { AVAILABLE_ROOMS, CATEGORIES, ROOMS, type Category } from "@/rooms";
+import type { Sky } from "@/config";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
+import { CodeThumb } from "@/components/scene-canvas";
 
 type Props = {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   current: string;
   onPick: (id: string) => void;
+  sky: Sky;
 };
 
-export function RoomGallery({ open, onOpenChange, current, onPick }: Props) {
+export function RoomGallery({ open, onOpenChange, current, onPick, sky }: Props) {
   const [filter, setFilter] = useState<Category | "All">("All");
   const present = CATEGORIES.filter((c) => AVAILABLE_ROOMS.some((r) => r.category === c));
   const rooms = AVAILABLE_ROOMS.filter((r) => filter === "All" || r.category === filter);
@@ -21,7 +24,7 @@ export function RoomGallery({ open, onOpenChange, current, onPick }: Props) {
       <DialogContent className="gallery">
         <div className="gallery-head">
           <DialogTitle>Choose a room</DialogTitle>
-          <DialogDescription className="sr-only">Each room changes as you focus and brings its own sounds.</DialogDescription>
+          <DialogDescription className="sr-only">Each room brings its own view and sounds.</DialogDescription>
         </div>
         {present.length > 1 && (
           <div className="segmented" role="group" aria-label="Show rooms">
@@ -45,8 +48,7 @@ export function RoomGallery({ open, onOpenChange, current, onPick }: Props) {
               }}
             >
               <span className="room-pick-art">
-                {/* eslint-disable-next-line @next/next/no-img-element -- small local art, already compressed */}
-                <img src={r.art} alt="" loading="lazy" decoding="async" />
+                {r.code && <CodeThumb code={r.code} hybrid={r.hybrid} sky={sky} />}
                 {r.id === current && <span className="room-pick-badge">Active</span>}
               </span>
               <span className="room-pick-name">{r.name}</span>
