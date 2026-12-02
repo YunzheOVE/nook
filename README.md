@@ -1,61 +1,88 @@
 <p align="center">
-  <img src=".github/readme/nook-icon.svg" alt="Nook logo" width="96" />
+  <img src=".github/readme/icon.svg" alt="Pomodoro logo" width="96" />
 </p>
 
-<h1 align="center">Nook</h1>
+<h1 align="center">Pomodoro</h1>
 
 <p align="center">
   <strong>A cozy pomodoro timer for studying.</strong><br />
-  Pick a room, and watch it change as you focus: a candle burns down, tree lights come on, a latte empties, a sprout grows.
+  The room keeps time: over a focus the stove burns down, dusk turns to night and the snow drifts in.
 </p>
 
 <p align="center">
-  <a href="https://nook-timer.vercel.app"><strong>Open Nook</strong></a> ·
-  <a href="https://nook-timer.vercel.app/?room=xmas">Christmas cabin</a> ·
-  <a href="PRODUCT.md">Product notes</a>
+  <a href="https://nook-timer.vercel.app"><strong>Open Pomodoro</strong></a> ·
+  <a href="PRODUCT.md">Product notes</a> ·
+  <a href="docs/PLAN.md">Plan</a>
 </p>
 
 <p align="center">
-  <img alt="Next.js" src="https://img.shields.io/badge/Next.js-16-111111?style=flat-square" />
-  <img alt="Canvas" src="https://img.shields.io/badge/rooms-HTML%20canvas-6b74e0?style=flat-square" />
-  <img alt="Web Audio" src="https://img.shields.io/badge/sound-Web%20Audio-3fb08c?style=flat-square" />
-  <img alt="No account" src="https://img.shields.io/badge/account-none-ffb45e?style=flat-square" />
+  <img src=".github/readme/cabin.jpg" alt="The Snow Cabin as a linocut print halfway through a focus: night coming on outside the window, the moon up, the stove burning lower" width="900" />
 </p>
 
-<p align="center">
-  <img src=".github/readme/room-study.png" alt="The rainy study: a clock over a wet window with blurred city lights, and a candle on the desk below" width="900" />
-</p>
+## How it works
+
+One page, no server: a Next.js app that runs entirely in the browser and keeps everything in `localStorage`.
+
+| Layer | Stack |
+| --- | --- |
+| App | Next.js 16 (App Router, `/` prerendered static), React 19, TypeScript 5 |
+| UI | Tailwind CSS 4, Base UI dropdown (shadcn), Lucide icons; Alegreya + Alegreya Sans |
+| Room | Canvas 2D, drawn in code as a linocut print, no image assets |
+| Sound | Web Audio graph with a master limiter; looped files in `public/sounds/` |
+| State | `useSyncExternalStore` stores over `nook:*` keys in `localStorage`, synced across tabs |
+| Checks | `node --test` unit tests, ESLint, `tsc`, Playwright acceptance scripts (headless) |
+
+**Data flow**
+
+```text
+click / key / tick (4 Hz)
+      │
+      ▼
+store/nook.ts  act() ──► core/settle.ts ──► core/complete.ts + core/timer.ts   (pure)
+      │                       │
+      │                       └─► localStorage  nook:session · nook:days · nook:queue · nook:settings …
+      ▼                                  ▲  storage event keeps other tabs in step
+React (ui/*) re-renders ◄────────────────┘
+      │
+      ├─► rooms/view.tsx    reads the session each frame and prints the room
+      └─► ui/sound-host.tsx  drives audio/engine.ts to follow the room's story
+```
+
+The timer stores an end time, not a count of ticks, so it stays right in background tabs, survives a reload and agrees across tabs. Data from the earlier version (`ws.*`) is migrated once on load and never written, so rolling back finds it intact.
+
+**Folder map**
+
+| Path | What lives there |
+| --- | --- |
+| `src/app/` | Layout, the one page, design tokens (`nook.css`) |
+| `src/core/` | Pure logic: timer, completion, check-in and tasks, migration, schema (unit tested) |
+| `src/store/` | Client stores and actions over `localStorage` |
+| `src/ui/` | Top bar, timer bar, check-in card, sheets; `ui/panels/` holds Tasks, Sounds, Day, Settings |
+| `src/rooms/` | Room engine (`engine/`), linocut inks (`ink.ts`), the Snow Cabin (`cabin/`) |
+| `src/audio/` | Web Audio engine, mixes, chime, limiter |
+| `src/lib/` | Music-link parsing and bundled tracks |
+| `scripts/` | Acceptance scripts (`*-acceptance.mjs`) on `pw.mjs`, the migration oracle |
+| `public/sounds/` | Ambient loops ([credits](docs/sound-credits.md)) |
+| `docs/` | [`PLAN.md`](docs/PLAN.md), [`RESEARCH.md`](docs/RESEARCH.md), [`sound-credits.md`](docs/sound-credits.md) |
+
+**Local commands** (Node.js 20 or newer)
+
+| Task | Command |
+| --- | --- |
+| Install and run | `npm install`, then `npm run dev` and open [localhost:3000](http://localhost:3000) |
+| Types, lint, unit tests | `npm run typecheck`, `npm run lint`, `npm test` |
+| Production build | `npm run build && npx next start -p 3000` |
+| Browser acceptance | `node scripts/<name>-acceptance.mjs --base http://localhost:3000` for `m0`, `m1`, `m2`, `cabin`, `day-panel`, `settings-panel`, `sounds-panel` (needs `playwright-cli`; headless) |
+
+Acceptance screenshots go to `docs/screenshots/`, which is git-ignored.
 
 ## Try it
 
-- **Start a session** with the big button or the space bar. Settings and Sounds tuck away while you focus, and Pause brings them back.
-- **Switch rooms** in Settings. Each room has its own sound mix and its own way of showing time passing, and on a break each one relaxes (the lamp switches on, the fire flares up, the rain eases).
-- **Mix your sound** in Sounds: rain, fireplace, café murmur, brown noise and a soft lo-fi pad, all made in your browser, so they work offline. You can also add your own audio file or a YouTube or Spotify link.
-- **Close the tab by accident?** Nook picks up where you left off, and the countdown also shows in the tab title.
-- **Share a room** with a link like [`?room=forest`](https://nook-timer.vercel.app/?room=forest).
-
-### Rooms
-
-| Christmas cabin | Café |
-| :---: | :---: |
-| ![A log cabin with a decorated tree, a stone fireplace with stockings, snow outside and a mug of cocoa](.github/readme/room-xmas.png) | ![A café window seat with a chalkboard menu, pendant lamps, a rainy street outside and a latte glass](.github/readme/room-cafe.png) |
-| **The tree lights up as you focus** | **Your latte empties as you focus** |
-
-| Forest cabin | Rainy study |
-| :---: | :---: |
-| ![A wooden cabin with plants and a lantern, misty pines in the rain outside, and a small pot with a sprout](.github/readme/room-forest.png) | ![A desk by a wet window at night with a candle, a lamp and books](.github/readme/room-study.png) |
-| **A sprout grows and blooms** | **The candle burns down** |
-
-## Quick start
-
-Requires Node.js 20 or newer.
-
-```bash
-npm install
-npm run dev
-```
-
-Open [localhost:3000](http://localhost:3000). Run tests with `npm test`.
+- **Start a session** with the big button or the space bar. Type what you'll get done on the intention line; at the end a check-in asks how it went, and the break card suggests something to do away from the desk.
+- **Touch the room.** Stoke the stove, light the lantern, open the window, by click, tap or keyboard (each object has a marker). Stoking brings the fire up; an open window lets the wind and rain in.
+- **Mix your sound** in Sounds: fire, wind, rain, lo-fi and soft noise, with presets, or your own file or a YouTube or Spotify link. The mix follows the room as the session goes on.
+- **See your day** in Day: today's sessions with their intentions, the week, and a note to tomorrow.
+- **Close the tab by accident?** Pomodoro picks up where you left off, and the countdown also shows in the tab title.
 
 | Key | Action |
 | --- | --- |
@@ -63,23 +90,4 @@ Open [localhost:3000](http://localhost:3000). Run tests with `npm test`.
 | M | Mute |
 | F | Full screen |
 
-## Make it yours
-
-Most things change in the app's **Settings** and **Sounds** panels, saved in your browser. To change the defaults in code:
-
-| What | Where |
-| --- | --- |
-| Session lengths, rounds, auto-start, default room | [`src/config.ts`](src/config.ts) (`DEFAULT_SETTINGS`) |
-| Each room's sound mix, and the preset buttons | [`src/config.ts`](src/config.ts) (`SCENE_SOUNDS`, `SOUND_PRESETS`) |
-| The rooms themselves | [`src/lib/scenes.js`](src/lib/scenes.js) |
-| How each sound is made | [`src/lib/audio.ts`](src/lib/audio.ts) |
-| Interface colors | [`src/app/theme.css`](src/app/theme.css) |
-
-## How it works
-
-- **The timer** keeps an end time instead of counting ticks, so it stays right in background tabs and survives a reload ([`src/lib/timer.ts`](src/lib/timer.ts)).
-- **Each room** is painted on a canvas in two still layers (the view outside and the room) plus a few moving parts per frame: rain or snow, flames, steam and the room's timer object. It runs at up to 30 frames a second and pauses when the tab is hidden.
-- **Sound** is generated with the Web Audio API: filtered noise for rain, fire and café murmur, and a four-chord pad rendered once and looped ([`src/lib/audio.ts`](src/lib/audio.ts)).
-- **Everything stays in your browser:** settings, today's session count and the current session live in `localStorage`. There's no server or account.
-
-[Product notes](PRODUCT.md)
+[Product notes](PRODUCT.md) · [Design](DESIGN.md)

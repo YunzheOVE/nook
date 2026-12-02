@@ -11,7 +11,7 @@ The sound loops in `public/sounds/` are released under [CC0](https://creativecom
 | `train.mp3` | [train interior ambience 1a](https://freesound.org/people/Yoyodaman234/sounds/341208/) | Yoyodaman234 |
 | `crickets.mp3` | [Crickets At Night - Raw sound](https://freesound.org/people/Defelozedd94/sounds/522299/) | Defelozedd94 |
 
-The retired source files remain available in the repository: `fire.mp3` ([Crackling Flames (loop)](https://freesound.org/people/NickTayloe/sounds/813328/) by NickTayloe) and `wind.mp3` ([Strong wind interior roomtone](https://freesound.org/people/xkeril/sounds/708747/) by xkeril).
+The retired source files were removed in the rebuild (M0); they were `fire.mp3` ([Crackling Flames (loop)](https://freesound.org/people/NickTayloe/sounds/813328/) by NickTayloe) and `wind.mp3` ([Strong wind interior roomtone](https://freesound.org/people/xkeril/sounds/708747/) by xkeril).
 
 ## Built-in study music
 

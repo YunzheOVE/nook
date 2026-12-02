@@ -1,0 +1,97 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+
+/* The Snow Cabin linocut world (style sample 3, chosen by the owner): indigo ink and ochre on warm paper,
+   rust for the one primary action. Everything over the room is clear glass. */
+:root {
+  color-scheme: dark;
+  --ink: #1f2547;
+  --ink-deep: #141833;
+  --ochre: #e2a145;
+  --rust: #b4533a;
+  --rust-ink: #fbf4e6;
+  --paper: #efe6d2;
+  --moon: #9fb0e8;
+  /* text on glass over the room */
+  --on-room: #fbf6ea;
+  --on-room-2: rgb(251 246 234 / 0.78);
+  --room-shadow: 0 1px 3px rgb(10 12 30 / 0.55);
+  /* clear glass: a thin white veil and a light blur; a lit top edge and a soft text shadow separate it */
+  --veil: rgb(255 255 255 / 0.1);
+  --veil-line: rgb(255 255 255 / 0.24);
+  --veil-tint: rgb(255 255 255 / 0.07);
+  --veil-tint-hover: rgb(255 255 255 / 0.16);
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  /* sheets are paper, not glass: they cover the bar instead of blurring over it */
+  --sheet: #f6efdf;
+  --sheet-ink: #1f2547;
+  --sheet-muted: #565673;
+  --sheet-line: #ddd1b6;
+}
+
+@theme inline {
+  --font-display: var(--font-alegreya), Georgia, serif;
+  --font-sans: var(--font-alegreya-sans), system-ui, sans-serif;
+  --color-ink: var(--ink);
+  --color-ink-deep: var(--ink-deep);
+  --color-ochre: var(--ochre);
+  --color-rust: var(--rust);
+  --color-rust-ink: var(--rust-ink);
+  --color-paper: var(--paper);
+  --color-on-room: var(--on-room);
+  --color-on-room-2: var(--on-room-2);
+  --color-sheet: var(--sheet);
+  --color-sheet-ink: var(--sheet-ink);
+  --color-sheet-muted: var(--sheet-muted);
+  --color-sheet-line: var(--sheet-line);
+  --ease-out-soft: var(--ease-out);
+}
+
+@utility glass {
+  background: var(--veil);
+  -webkit-backdrop-filter: blur(12px) saturate(1.15);
+  backdrop-filter: blur(12px) saturate(1.15);
+  border: 1px solid var(--veil-line);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.22), 0 10px 30px -18px rgb(0 0 0 / 0.5);
+  color: var(--on-room);
+  text-shadow: var(--room-shadow);
+}
+
+/* controls inside glass use plain tints, never a second blur */
+@utility tint {
+  background: var(--veil-tint);
+  border: 1px solid var(--veil-line);
+  color: inherit;
+  transition: background-color 0.2s var(--ease-out), transform 0.15s var(--ease-out), opacity 0.2s;
+  &:hover:not(:disabled) { background: var(--veil-tint-hover); }
+  &:active:not(:disabled) { transform: scale(0.97); }
+  &:disabled { opacity: 0.4; cursor: default; }
+}
+
+/* scrolls by wheel, touch and keys, with no native scrollbar chrome on the paper sheets */
+@utility no-scrollbar {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+  &::-webkit-scrollbar { display: none; }
+}
+
+html, body { height: 100%; }
+body {
+  margin: 0;
+  background: var(--ink-deep);
+  color: var(--on-room);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+  overscroll-behavior: none;
+}
+::selection { background: color-mix(in oklab, var(--ochre) 55%, transparent); color: var(--ink-deep); }
+:focus-visible { outline: 2px solid var(--ochre); outline-offset: 3px; }
+button { cursor: pointer; font: inherit; }
+
+/* controls fade while focusing (PLAN §2.1); input brings them back, and a keyboard focus inside keeps them */
+[data-away] { transition: opacity 0.6s var(--ease-out); }
+[data-away="true"]:not(:focus-visible, :has(:focus-visible)) { opacity: 0.15; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { transition-duration: 0.01ms !important; animation-duration: 0.01ms !important; }
+}

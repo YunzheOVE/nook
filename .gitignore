@@ -42,3 +42,7 @@ next-env.d.ts
 
 .claude
 .impeccable
+.playwright-cli
+
+# local Playwright screenshots (acceptance scripts write here)
+/docs/screenshots/

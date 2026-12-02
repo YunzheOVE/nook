@@ -1,5 +1,5 @@
-import { TimerApp } from "@/components/timer-app";
+import { NookApp } from "@/ui/nook-app";
 
 export default function Page() {
-  return <TimerApp />;
+  return <NookApp />;
 }

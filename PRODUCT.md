@@ -8,7 +8,7 @@ web
 
 ## Stack
 
-Next.js 16 (App Router) + Tailwind CSS v4 + shadcn/ui on Base UI, lucide icons. Proposed by Claude and approved by the user. No backend. Deploy target undecided (likely a static-friendly host such as Vercel).
+Next.js 16 (App Router) + Tailwind CSS v4 + shadcn/ui on Base UI, lucide icons. The room is drawn on a canvas in code; sound runs on Web Audio. No backend. Deployed as a static-friendly app on Vercel.
 
 ## Users
 
@@ -20,13 +20,13 @@ The user left time-of-day breadth to Claude ("surprise me"): night is the primar
 
 ## Product Purpose
 
-Nook is a pomodoro study timer that is also a place: a set of cozy rooms (a rainy study, a Christmas cabin, a café, a forest cabin). In each room something changes as you focus, so the timer and the ambience are one thing and the user does not need a timer tab plus a music tab.
+Nook is a pomodoro study timer that is also a place: the Snow Cabin, a linocut-print room at `/`. Over a focus the stove burns down to embers, dusk turns to night, the moon rises and the snow drifts in; a break warms the fire, glows the lantern low and boils the kettle. The timer and the ambience are one thing, so the user does not need a timer tab plus a music tab. More rooms may follow later, each as a room of its own; the cabin is the only one today.
 
 Success: the user starts a session without thinking, trusts the time it shows, and comes back because it feels good to sit there.
 
 ## Positioning
 
-Comparable tools split in two: plain, reliable timers (Pomofocus) and atmospheric study spaces (Flocus, LifeAt) that often bolt a timer onto a background and a stream. Nook makes the scene itself the timer: in each room something burns down, lights up, empties or grows over the focus session, and the room relaxes for breaks. Ambient sound is generated in the browser, so it works offline, with no ads, licensing, or stream to buffer.
+Comparable tools split in two: plain, reliable timers (Pomofocus) and atmospheric study spaces (Flocus, LifeAt) that often bolt a timer onto a background and a stream. Nook makes the scene itself the timer: the cabin's fire, light and snow follow the focus session, and the room relaxes for breaks. Ambient sound is mixed in the browser, with no ads or stream to buffer.
 
 ## Operating Context
 
@@ -38,20 +38,21 @@ Comparable tools split in two: plain, reliable timers (Pomofocus) and atmospheri
 
 ## Capabilities and Constraints
 
-Confirmed:
-- Timer counts against the real clock (end timestamp), so it stays accurate in background tabs and resumes after a reload or accidental tab close.
-- End of session: soft chime, optional browser notification, countdown shown in the tab title.
-- One-click start/pause, space bar shortcut, clearly labelled controls.
-- A one-line "What are you working on?" for each focus session.
-- Sound mixer of browser-generated ambience (rain, fire, café murmur, brown noise, soft lo-fi pad) with per-sound volume; optional own audio files or a YouTube/Spotify link.
-- Focus mode hides settings and the mixer while a session runs.
-- Settings drawer: durations, rounds before long break, auto-start, sound presets, theme, chime. Saved in the browser (localStorage).
-- Code-level customization: one config file for defaults, one theme file for colors.
-- A small row of candles burned today; no deeper statistics.
+Built:
+- The timer counts against the real clock (an end time), so it stays accurate in background tabs, resumes after a reload or an accidental tab close, and agrees across tabs.
+- One glass timer bar: clock, mode menu with round dots, −5 / Start / +5, Restart and Skip. Space starts and pauses, M mutes, F goes full screen.
+- An intention line ("Focus task…") in the bar, editable at any time, and a Tasks sheet in the nav with the full list: this focus, the queue of next tasks (add, reorder, bring one up, remove) and what got done today. The first task added while this focus is blank becomes this focus at once.
+- After a focus, a check-in card ("How did it go?": Done, Partly, Not yet, an optional note) beside the break card, which suggests something to do away from the desk.
+- End of session: soft chime, optional browser notification, countdown in the tab title.
+- The room's stove, lantern and window can be touched (click, tap or keyboard marker), and the sound follows them.
+- Sounds: fire, wind, rain, lo-fi and soft noise with per-channel volume and presets, plus the user's own file or a YouTube or Spotify link.
+- Day: today's sessions with their intentions and answers, finished tasks, the week as bars, and a note to tomorrow that greets the user the next day.
+- Settings, in three tabs (Timer, Session, Alerts): durations, rounds before a long break, auto-start, fade while focusing, check-in, break suggestions, chime, notifications, Calm motion. Everything is saved in the browser under `nook:*` keys; data from the earlier version (`ws.*`) is migrated once and left untouched.
+- Controls fade while a focus runs and come back on any input.
 
 Out of scope for v1: accounts, sync between devices, analytics dashboards, paywalls, co-working rooms, heavy gamification, installable PWA.
 
-Terminology: a "room" is a scene the user picks in Settings; each room has its own timer object (candle, tree lights, latte, sprout) and its own sound mix.
+Terminology: the "room" is the scene that keeps time (today, the Snow Cabin); its "objects" are the stove, lantern and window; a "check-in" is the question after a focus.
 
 ## Brand Commitments
 
@@ -59,7 +60,7 @@ Name: Nook (renamed from the working name Window Seat on 2026-11-28 at the user'
 
 ## Evidence on Hand
 
-No users, testimonials, metrics, or press yet. Do not fabricate any. No music or audio assets; all built-in sound is generated in code.
+No users, testimonials, metrics, or press yet. Do not fabricate any. Sound sources and their licences are listed in `docs/sound-credits.md`.
 
 ## Product Principles
 
@@ -72,7 +73,7 @@ No users, testimonials, metrics, or press yet. Do not fabricate any. No music or
 ## Accessibility & Inclusion
 
 Delegated to Claude by the user:
-- Respect `prefers-reduced-motion`; candle flicker and rain also have an in-app off switch.
+- Respect `prefers-reduced-motion`; Calm motion in Settings also stills the room's moving layers (the story still moves).
 - Audio never starts loud: fades in from silence, and starts only after a user action.
 - Full keyboard operation with visible focus; the timer state is announced politely to screen readers.
 - Text and controls meet WCAG 2.2 AA contrast against the dark scene.

@@ -1,19 +1,15 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { DEFAULT_SOUNDS, switchSound } from "../config.ts";
+import { DEFAULT_SOUNDS } from "../core/schema.ts";
 import { DEFAULT_MUSIC_TRACK, MUSIC_TRACKS, musicTrack } from "./music-tracks.ts";
 
-test("saved music selection defaults to a valid full track and survives sound controls", () => {
+test("saved music selection defaults to a valid full track", () => {
   assert.equal(musicTrack(undefined).id, DEFAULT_MUSIC_TRACK);
   assert.equal(musicTrack("missing-track").id, DEFAULT_MUSIC_TRACK);
   assert.equal(DEFAULT_SOUNDS.musicTrack, DEFAULT_MUSIC_TRACK);
   assert.equal(new Set(MUSIC_TRACKS.map((track) => track.id)).size, MUSIC_TRACKS.length);
-  for (const track of MUSIC_TRACKS) {
-    assert.equal(musicTrack(track.id).id, track.id);
-    const sound = { ...DEFAULT_SOUNDS, musicTrack: track.id };
-    assert.equal(switchSound(switchSound(sound, "lofi", false), "lofi", true).musicTrack, track.id);
-  }
+  for (const track of MUSIC_TRACKS) assert.equal(musicTrack(track.id).id, track.id);
 });
 
 test("each bundled music track exists and the original WAVs are long, restrained stereo loops", () => {

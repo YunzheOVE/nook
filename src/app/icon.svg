@@ -1,24 +1,64 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96">
-  <title>Nook</title>
+  <title>Pomodoro</title>
   <defs>
-    <radialGradient id="light" cx="48" cy="68" r="34" gradientUnits="userSpaceOnUse">
-      <stop offset="0" stop-color="#ffb45e" stop-opacity=".5"/>
-      <stop offset="1" stop-color="#ffb45e" stop-opacity="0"/>
-    </radialGradient>
-    <linearGradient id="glass" x1="0" y1="20" x2="0" y2="76" gradientUnits="userSpaceOnUse">
-      <stop offset="0" stop-color="#1c2453"/>
-      <stop offset="1" stop-color="#3a3a6e"/>
+    <linearGradient id="sky" x1="0" y1="24" x2="0" y2="74" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#192042"/>
+      <stop offset="1" stop-color="#2c3566"/>
     </linearGradient>
+    <radialGradient id="glow" cx="48" cy="53" r="29" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#e2a145" stop-opacity=".6"/>
+      <stop offset=".55" stop-color="#b4533a" stop-opacity=".2"/>
+      <stop offset="1" stop-color="#b4533a" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="flame" x1="48" y1="38.5" x2="48" y2="59.5" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#f5cc78"/>
+      <stop offset=".58" stop-color="#e2a145"/>
+      <stop offset="1" stop-color="#b4533a"/>
+    </linearGradient>
+    <clipPath id="pane">
+      <path d="M27 74V46a21 21 0 0 1 42 0v28z"/>
+    </clipPath>
   </defs>
-  <rect width="96" height="96" rx="22" fill="#10132a"/>
-  <path d="M20 78V44a28 28 0 0 1 56 0v34z" fill="#2a3266"/>
-  <path d="M26 76V45a22 22 0 0 1 44 0v31z" fill="url(#glass)"/>
-  <rect x="26" y="44" width="44" height="3" fill="#2a3266"/>
-  <circle cx="38" cy="34" r="1.6" fill="#d9d6ea"/>
-  <circle cx="57" cy="30" r="1.2" fill="#d9d6ea"/>
-  <circle cx="61" cy="39" r="1" fill="#d9d6ea"/>
-  <circle cx="48" cy="68" r="34" fill="url(#light)"/>
-  <rect x="14" y="76" width="68" height="6" rx="3" fill="#2a3266"/>
-  <path d="M48 52c6 7 8.5 11.5 8.5 15.5a8.5 8.5 0 0 1-17 0c0-4 2.5-8.5 8.5-15.5z" fill="#ffb45e"/>
-  <path d="M48 61c3 3.6 4.2 5.8 4.2 7.6a4.2 4.2 0 0 1-8.4 0c0-1.8 1.2-4 4.2-7.6z" fill="#ffe2a8"/>
+
+  <!-- Indigo ink tile -->
+  <rect width="96" height="96" rx="22" fill="#141833"/>
+  <rect x="4.5" y="4.5" width="87" height="87" rx="18" fill="none" stroke="#efe6d2" stroke-opacity=".14" stroke-width="1.25"/>
+
+  <!-- Five warm dial ticks along the arch (5 x 5 min = 25 min pomodoro) -->
+  <g stroke="#e2a145" stroke-linecap="round">
+    <line x1="22.8" y1="31.5" x2="19.3" y2="29.5" stroke-opacity=".45" stroke-width="2.4"/>
+    <line x1="33.5" y1="20.8" x2="31.5" y2="17.3" stroke-opacity=".7" stroke-width="2.4"/>
+    <line x1="48" y1="16.5" x2="48" y2="11.5" stroke-width="2.8"/>
+    <line x1="62.5" y1="20.8" x2="64.5" y2="17.3" stroke-opacity=".7" stroke-width="2.4"/>
+    <line x1="73.2" y1="31.5" x2="76.7" y2="29.5" stroke-opacity=".45" stroke-width="2.4"/>
+  </g>
+
+  <!-- Night sky, ridge, moon, stars, and hearth glow inside the arch -->
+  <g clip-path="url(#pane)">
+    <rect x="26" y="24" width="44" height="51" fill="url(#sky)"/>
+    <circle cx="48" cy="53" r="29" fill="url(#glow)"/>
+    <!-- Crescent moon -->
+    <path d="M39.5 32.2a5.4 5.4 0 1 0 5.1 7.2 4.3 4.3 0 1 1-5.1-7.2z" fill="#efe6d2"/>
+    <!-- Carved stars -->
+    <path d="M58 31.2l.8 2 2 .8-2 .8-.8 2-.8-2-2-.8 2-.8z" fill="#efe6d2"/>
+    <circle cx="62.5" cy="41.5" r="1.3" fill="#9fb0e8"/>
+    <circle cx="33.5" cy="45" r="1.1" fill="#9fb0e8" opacity=".75"/>
+    <!-- Distant snow ridge -->
+    <path d="M26 67l9-7.5 8 5.5 11-8 16 10v8H26z" fill="#1a2040"/>
+    <path d="M26 67l9-7.5 8 5.5 11-8 16 10" fill="none" stroke="#9fb0e8" stroke-opacity=".28" stroke-width="1.2" stroke-linejoin="round"/>
+  </g>
+
+  <!-- Ochre arched window frame -->
+  <path d="M25 74V46a23 23 0 0 1 46 0v28" fill="none" stroke="#e2a145" stroke-width="4.2" stroke-linejoin="round"/>
+
+  <!-- Candle & flame on the sill -->
+  <path d="M48 38.5c5.4 6.6 7.8 10.9 7.8 14.5a7.8 7.8 0 0 1-15.6 0c0-3.6 2.4-7.9 7.8-14.5z" fill="url(#flame)"/>
+  <path d="M48 47c2.6 3.3 3.7 5.5 3.7 7.2a3.7 3.7 0 0 1-7.4 0c0-1.7 1.1-3.9 3.7-7.2z" fill="#efe6d2"/>
+  <rect x="47.3" y="59" width="1.4" height="2.6" rx=".7" fill="#5a3324"/>
+  <path d="M43 61.5c1.6.7 3.3 1 5 1s3.4-.3 5-1a1.5 1.5 0 0 1 1.5 1.5V74h-13V63a1.5 1.5 0 0 1 1.5-1.5z" fill="#efe6d2"/>
+  <path d="M41.5 64h13" stroke="#e2a145" stroke-opacity=".35" stroke-width="1"/>
+
+  <!-- Window sill -->
+  <rect x="17" y="74" width="62" height="6" rx="3" fill="#e2a145"/>
+  <rect x="19" y="78" width="58" height="2" rx="1" fill="#b4533a" opacity=".7"/>
 </svg>

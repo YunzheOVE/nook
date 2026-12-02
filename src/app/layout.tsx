@@ -1,28 +1,22 @@
 import type { Metadata, Viewport } from "next";
-import { Nunito, Young_Serif } from "next/font/google";
-import { TooltipProvider } from "@/components/ui/tooltip";
-import "./globals.css";
-import "./ui.css";
-import "./panels.css";
+import { Alegreya, Alegreya_Sans } from "next/font/google";
+import "./nook.css";
 
-const nunito = Nunito({ variable: "--font-nunito", subsets: ["latin"] });
-const youngSerif = Young_Serif({ variable: "--font-young-serif", subsets: ["latin"], weight: "400" });
+const display = Alegreya({ variable: "--font-alegreya", subsets: ["latin"], weight: ["500", "700"] });
+const body = Alegreya_Sans({ variable: "--font-alegreya-sans", subsets: ["latin"], weight: ["400", "500", "700"] });
 
 export const metadata: Metadata = {
   title: "Nook",
-  description: "A cozy study timer. Pick a room, and watch it change as you focus.",
+  description: "A cozy study timer. The room keeps time as you focus.",
 };
 
-export const viewport: Viewport = {
-  themeColor: "#10132a",
-};
+export const viewport: Viewport = { themeColor: "#1f2547", interactiveWidget: "resizes-visual" };
 
+// The Snow Cabin linocut world (PLAN §1). Since the switch-over (M11) this is the only layout.
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="en" className={`${nunito.variable} ${youngSerif.variable} h-full antialiased`}>
-      <body className="min-h-full">
-        <TooltipProvider>{children}</TooltipProvider>
-      </body>
+    <html lang="en" className={`${display.variable} ${body.variable}`}>
+      <body>{children}</body>
     </html>
   );
 }

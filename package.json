@@ -1,13 +1,14 @@
 {
-  "name": "nook",
+  "name": "pomodoro",
   "version": "0.1.0",
   "private": true,
   "scripts": {
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
+    "typecheck": "next typegen && tsc --noEmit",
     "lint": "eslint",
-    "test": "node --test src/**/*.test.ts"
+    "test": "node --test \"src/**/*.test.ts\" \"scripts/*.test.mjs\""
   },
   "dependencies": {
     "@base-ui/react": "^1.9.0",
