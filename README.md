@@ -2,7 +2,7 @@
   <img src=".github/readme/icon.svg" alt="Pomodoro logo" width="96" />
 </p>
 
-<h1 align="center">Pomodoro</h1>
+<h1 align="center">Nook</h1>
 
 <p align="center">
   <strong>A cozy pomodoro timer for studying.</strong><br />
