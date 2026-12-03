@@ -3,11 +3,12 @@
 // a row of four labelled icons on phones (Tasks, Sounds, Day, Settings). Owned by sounds-panel after the contracts step
 // (the sound chip's states: Sound on, Muted, "Tap to resume sound", Retry). Each panel's body lives in ui/panels/, owned by its feature.
 import { useEffect, useRef, useState } from "react";
-import { AudioLines, CalendarDays, DoorOpen, ListTodo, Maximize2, Play, RotateCw, Settings2, Volume2, VolumeX } from "lucide-react";
+import { Armchair, AudioLines, CalendarDays, DoorOpen, ListTodo, Maximize2, Play, RotateCw, Settings2, Volume2, VolumeX } from "lucide-react";
 import { BUILT_ROOMS } from "@/rooms/index";
 import { useSession } from "@/store/nook";
 import { resumeAudio, useAudioStatus, useSounds } from "@/store/sounds";
 import { DayPanel } from "./panels/day";
+import { DecorTray } from "./panels/decor";
 import { RoomsPanel } from "./panels/rooms";
 import { SettingsPanel } from "./panels/settings";
 import { SoundsPanel } from "./panels/sounds";
@@ -16,8 +17,10 @@ import { setPanel, usePanel, type Panel } from "./panel-store";
 import { chipState, shouldPlay } from "./panels/sounds-mix";
 import { Sheet } from "./sheet";
 
-const ALL: { id: Panel; label: string; icon: typeof AudioLines; body: () => React.ReactNode }[] = [
+type SheetPanel = Exclude<Panel, "decor">;
+const ALL: { id: Panel; label: string; icon: typeof AudioLines; body?: () => React.ReactNode }[] = [
   { id: "rooms", label: "Rooms", icon: DoorOpen, body: RoomsPanel },
+  { id: "decor", label: "Decor", icon: Armchair },
   { id: "tasks", label: "Tasks", icon: ListTodo, body: TasksPanel },
   { id: "sounds", label: "Sounds", icon: AudioLines, body: SoundsPanel },
   { id: "day", label: "Day", icon: CalendarDays, body: DayPanel },
@@ -30,10 +33,11 @@ type Props = { roomName: string; muted: boolean; onMute: () => void; onFullscree
 
 export function TopBar({ roomName, muted, onMute, onFullscreen, away }: Props) {
   const panel = usePanel();
+  const sheetPanel: SheetPanel | null = panel && panel !== "decor" ? panel : null;
   // the closing sheet keeps its title and body until it has slid away
-  const [last, setLast] = useState<Panel | null>(panel);
-  if (panel && panel !== last) setLast(panel);
-  const open = NAV.find((n) => n.id === (panel ?? last));
+  const [last, setLast] = useState<SheetPanel | null>(sheetPanel);
+  if (sheetPanel && sheetPanel !== last) setLast(sheetPanel);
+  const open = NAV.find((n) => n.id === (sheetPanel ?? last));
   const header = useRef<HTMLElement>(null);
   // the cards over the room (check-in, break, note) sit below whatever the header covers,
   // which is two rows when a narrow phone wraps the room name under the nav
@@ -58,14 +62,14 @@ export function TopBar({ roomName, muted, onMute, onFullscreen, away }: Props) {
     <>
       {/* the name stays on one line; when a phone is too narrow for name and nav (320 px) the
           name's row drops below the nav instead of wrapping its words */}
-      <header ref={header} className="pointer-events-none fixed inset-x-0 top-0 z-20 flex flex-wrap-reverse items-start justify-between gap-x-3 gap-y-2 p-3 sm:flex-nowrap sm:p-4">
-        <div className="pointer-events-auto flex min-h-[54px] items-center gap-2 sm:min-h-0">
-          <h1 data-geo="room-name" data-away={away} className="m-0 font-display text-[20px] leading-none font-bold whitespace-nowrap [text-shadow:var(--room-shadow)] sm:text-[26px]">
+      <header ref={header} className="pointer-events-none fixed inset-x-0 top-0 z-20 flex flex-wrap-reverse items-start justify-between gap-x-1.5 gap-y-2 px-2 py-2.5 sm:flex-nowrap sm:gap-x-3 sm:p-4">
+        <div className="pointer-events-auto flex min-h-[48px] items-center gap-1.5 sm:min-h-0 sm:gap-2">
+          <h1 data-geo="room-name" data-away={away} className="m-0 font-display text-[17px] leading-none font-bold whitespace-nowrap [text-shadow:var(--room-shadow)] sm:text-[26px]">
             {roomName}
           </h1>
           <SoundChip muted={muted} onMute={onMute} />
         </div>
-        <nav aria-label="Panels" data-geo="nav" data-away={away} className="glass pointer-events-auto ml-auto flex items-center gap-0.5 rounded-full p-1">
+        <nav aria-label="Panels" data-geo="nav" data-away={away} className="glass pointer-events-auto ml-auto flex items-center gap-0 rounded-full px-2 py-0.5 sm:gap-0.5 sm:p-1">
           {NAV.map(({ id, label, icon: Icon }) => (
             <button
               key={id}
@@ -73,9 +77,9 @@ export function TopBar({ roomName, muted, onMute, onFullscreen, away }: Props) {
               data-geo={`nav-${id}`}
               aria-pressed={panel === id}
               onClick={() => setPanel(panel === id ? null : id)}
-              className="flex h-11 w-12 flex-col items-center justify-center gap-0.5 rounded-full text-[11px] font-medium transition-[background-color,scale] duration-150 ease-[var(--ease-out)] hover:bg-white/12 active:scale-[0.95] active:bg-white/24 aria-pressed:bg-white/20 sm:h-9 sm:w-auto sm:flex-row sm:gap-1.5 sm:px-3.5 sm:text-[14px]"
+              className="flex h-11 w-[41px] flex-col items-center justify-center gap-0.5 rounded-full text-[11px] font-medium transition-[background-color,scale] duration-150 ease-[var(--ease-out)] hover:bg-white/12 active:scale-[0.95] active:bg-white/24 aria-pressed:bg-white/20 sm:h-9 sm:w-auto sm:flex-row sm:gap-1.5 sm:px-3.5 sm:text-[14px]"
             >
-              <Icon aria-hidden="true" className="size-[18px] sm:size-4" />
+              <Icon aria-hidden="true" className="size-[17px] sm:size-4" />
               {label}
             </button>
           ))}
@@ -93,9 +97,13 @@ export function TopBar({ roomName, muted, onMute, onFullscreen, away }: Props) {
         </nav>
       </header>
 
-      <Sheet open={!!panel} onClose={() => setPanel(null)} title={open?.label ?? ""}>
-        {open && <open.body />}
+      <Sheet open={!!sheetPanel} onClose={() => setPanel(null)} title={open?.label ?? ""}>
+        {open?.body && <open.body />}
       </Sheet>
+      <DecorTray open={panel === "decor"} onClose={() => {
+        setPanel(null);
+        header.current?.querySelector<HTMLElement>("[data-geo=nav-decor]")?.focus();
+      }} />
     </>
   );
 }

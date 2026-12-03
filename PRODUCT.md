@@ -45,6 +45,9 @@ Built:
 - After a focus, a check-in card ("How did it go?": Done, Partly, Not yet, an optional note) beside the break card, which suggests something to do away from the desk.
 - End of session: soft chime, optional browser notification, countdown in the tab title.
 - The room's stove, lantern and window can be touched (click, tap or keyboard marker), and the sound follows them.
+- Decor offers three presets (Hearth, Alcove, Nordic), individual furniture and wall choices, and a companion picker. The cabin updates as each choice is made.
+- A cat, dog, or owl keeps you company through focus and breaks. Petting it gives a small visual and sound response. The companion can be turned off in Decor.
+- Tasks, Sounds, Day, and Settings open in matching bottom panels. Decor uses a short tray to keep more of the room in view.
 - Sounds: fire, wind, rain, lo-fi and soft noise with per-channel volume and presets, plus the user's own file or a YouTube or Spotify link.
 - Day: today's sessions with their intentions and answers, finished tasks, the week as bars, and a note to tomorrow that greets the user the next day.
 - Settings, in three tabs (Timer, Session, Alerts): durations, rounds before a long break, auto-start, fade while focusing, check-in, break suggestions, chime, notifications, Calm motion. Everything is saved in the browser under `nook:*` keys; data from the earlier version (`ws.*`) is migrated once and left untouched.
@@ -52,7 +55,7 @@ Built:
 
 Out of scope for v1: accounts, sync between devices, analytics dashboards, paywalls, co-working rooms, heavy gamification, installable PWA.
 
-Terminology: the "room" is the scene that keeps time (today, the Snow Cabin); its "objects" are the stove, lantern and window; a "check-in" is the question after a focus.
+The room is the scene that keeps time. In the Snow Cabin, its interactive objects are the stove, lantern, window, and optional companion. A check-in is the question after a focus.
 
 ## Brand Commitments
 

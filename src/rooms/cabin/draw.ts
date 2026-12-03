@@ -1,12 +1,23 @@
 // The Snow Cabin drawn as a linocut (PLAN §7), from the art spike's code cabin. Two still
 // layers (the view through the window, and the room) are printed once per size and cached by
 // the engine; the rest is printed over them every frame from the story.
+import { DEFAULT_DECOR, type CabinDecor } from "../../core/decor";
 import type { Layer, StoryFrame } from "../types";
 import {
   BLACK, DEEP, INK, INK2, MOON, OCHRE, PAPER, RUST, box, carvedPath, clamp, cut, flames, grainTile, hatch, lerp, lightPool,
   overlayGrain, rgba, rng, sky, smoke, snow, specks, steam, type Ctx, type Pt, type Rect,
 } from "../ink";
+import {
+  drawCabinDecorWall,
+  drawCabinDecorWindow,
+  drawDecorChair,
+  drawDesk,
+  drawHearthSlab,
+  drawHearthTools,
+  drawRug,
+} from "./decor";
 import { geometry, type Geometry } from "./layout";
+import { drawPet, drawPetWarmth } from "./pet";
 import { STOVE_REST } from "./story";
 
 /** The cabin's frame: the story's numbers plus `paused` (0..1), which the view adds. */
@@ -96,25 +107,27 @@ function drawWall(c: Ctx, L: Geometry, logH: number) {
   hatch(c, beam, { gap: 5, alpha: 0.25, seed: 91, dash: [30, 80] });
 }
 
-function drawWindowFrame(c: Ctx, L: Geometry, logH: number) {
-  // cut out, then the cut log ends either side, the frame and the sill (the sashes move, so the
-  // frame layer draws them)
+function drawWindowFrame(c: Ctx, L: Geometry, logH: number, decor: CabinDecor) {
+  // cut out, then (when curtains are off) the cut log ends either side, the frame and the sill
+  // (the sashes move, so the frame layer draws them)
   const [x0, y0, x1, y1] = L.win, ww = x1 - x0, fw = L.frameW;
   c.save();
   c.globalCompositeOperation = "destination-out";
   c.fillRect(x0, y0, ww, y1 - y0);
   c.restore();
-  for (let y = y0 + logH * 0.5; y < y1; y += logH) {
-    for (const ex of [x0 - fw * 1.3, x1 + fw * 1.3]) {
-      c.fillStyle = "#c98a3e";
-      c.beginPath();
-      c.ellipse(ex, y, logH * 0.32, logH * 0.42, 0, 0, 7);
-      c.fill();
-      c.strokeStyle = "#7a4f1d";
-      c.lineWidth = 1.2;
-      c.beginPath();
-      c.ellipse(ex, y, logH * 0.18, logH * 0.24, 0, 0, 7);
-      c.stroke();
+  if (decor.curtains === "off") {
+    for (let y = y0 + logH * 0.5; y < y1; y += logH) {
+      for (const ex of [x0 - fw * 1.3, x1 + fw * 1.3]) {
+        c.fillStyle = "#c98a3e";
+        c.beginPath();
+        c.ellipse(ex, y, logH * 0.32, logH * 0.42, 0, 0, 7);
+        c.fill();
+        c.strokeStyle = "#7a4f1d";
+        c.lineWidth = 1.2;
+        c.beginPath();
+        c.ellipse(ex, y, logH * 0.18, logH * 0.24, 0, 0, 7);
+        c.stroke();
+      }
     }
   }
   c.save();
@@ -128,7 +141,7 @@ function drawWindowFrame(c: Ctx, L: Geometry, logH: number) {
   hatch(c, sill, { gap: 4, color: "#7a4f1d", alpha: 0.6, seed: 141 });
 }
 
-function drawFloor(c: Ctx, L: Geometry) {
+function drawFloor(c: Ctx, L: Geometry, decor: CabinDecor) {
   const { W, H, floorY } = L;
   const floor = box(-10, floorY, W + 10, H + 10);
   cut(c, floor, "#171c38", 150);
@@ -140,28 +153,21 @@ function drawFloor(c: Ctx, L: Geometry) {
     c.lineTo(W, y + Math.sin(i) * 2);
     c.stroke();
   }
+  // Subtle perspective floorboard seams
+  c.strokeStyle = rgba(BLACK, 0.6);
+  c.lineWidth = 1.2;
+  for (let k = 0; k < 7; k++) {
+    const px = W * (0.08 + k * 0.14);
+    c.beginPath();
+    c.moveTo(px, floorY);
+    c.lineTo(px + (px - W * 0.5) * 0.28, H);
+    c.stroke();
+  }
   hatch(c, floor, { gap: 9, alpha: 0.12, seed: 151, dash: [20, 80] });
   c.fillStyle = BLACK;
   c.fillRect(0, floorY - 2, W, 4);
-  // rug: rust, with a paper zigzag border cut into it
-  const rx = L.tall ? W * 0.5 : W * 0.55, ry = floorY + (H - floorY) * (L.tall ? 0.4 : 0.55), rw = L.tall ? W * 0.44 : W * 0.24, rh = (H - floorY) * (L.tall ? 0.24 : 0.32);
-  const rug: Pt[] = [[rx - rw * 0.84, ry - rh], [rx + rw * 0.84, ry - rh], [rx + rw, ry + rh], [rx - rw, ry + rh]];
-  cut(c, rug, RUST, 160, 2);
-  hatch(c, rug, { gap: 6, angle: 0.2, alpha: 0.3, seed: 161, dash: [8, 24] });
-  c.save();
-  c.strokeStyle = PAPER;
-  c.globalAlpha = 0.55;
-  c.lineWidth = 1.5;
-  for (const side of [-1, 1]) {
-    c.beginPath();
-    for (let k = 0, n = 26; k <= n; k++) {
-      const x = lerp(rx - rw * 0.8, rx + rw * 0.8, k / n), y = ry + side * rh * 0.72 + (k % 2 ? rh * 0.12 : 0);
-      if (k) c.lineTo(x, y);
-      else c.moveTo(x, y);
-    }
-    c.stroke();
-  }
-  c.restore();
+  if (decor.hearthTools) drawHearthSlab(c, L);
+  drawRug(c, L, decor.rug);
 }
 
 function drawStove(c: Ctx, L: Geometry) {
@@ -226,70 +232,17 @@ function drawStove(c: Ctx, L: Geometry) {
   }
 }
 
-function drawTable(c: Ctx, L: Geometry) {
-  const [tx, ty] = L.table, ts = L.ts;
-  const top = box(tx - ts * 1.1, ty - ts * 0.8, tx + ts * 1.1, ty - ts * 0.68);
-  cut(c, top, "#5a3324", 190, 1.8);
-  hatch(c, top, { gap: 3, alpha: 0.3, color: "#c98a3e", seed: 191 });
-  for (const lx of [-1.0, 0.92]) cut(c, box(tx + ts * lx, ty - ts * 0.68, tx + ts * (lx + 0.08), ty), "#4a2a1e", 192, 1.5);
-  // an open book and a mug
-  cut(c, [[tx - ts * 0.75, ty - ts * 0.8], [tx - ts * 0.05, ty - ts * 0.86], [tx - ts * 0.02, ty - ts * 0.8]], PAPER, 193, 1);
-  cut(c, [[tx - ts * 0.02, ty - ts * 0.8], [tx + ts * 0.05, ty - ts * 0.86], [tx + ts * 0.45, ty - ts * 0.8]], "#e4d8bf", 194, 1);
-  cut(c, box(tx + ts * 0.18, ty - ts * 0.98, tx + ts * 0.32, ty - ts * 0.8), RUST, 197, 1.2);
-  // the lantern's frame and handle (its glass is lit in the frame layer)
-  const [g0, g1, g2, g3] = L.lanternGlass, cx = (g0 + g2) / 2;
-  cut(c, box(g0 - ts * 0.05, g3, g2 + ts * 0.05, g3 + ts * 0.06), DEEP, 195, 1.4);
-  cut(c, [[g0 - ts * 0.05, g1], [g2 + ts * 0.05, g1], [cx, g1 - ts * 0.12]], DEEP, 196, 1.4);
-  c.strokeStyle = DEEP;
-  c.lineWidth = Math.max(1.5, ts * 0.02);
-  c.beginPath();
-  c.arc(cx, g1 - ts * 0.12, ts * 0.07, Math.PI, 0);
-  c.stroke();
-}
-
-/** The armchair seen from behind, facing the stove: a wingback with a striped blanket over it. */
-function drawChair(c: Ctx, L: Geometry) {
-  const [ax, ay] = L.chair, cs = L.cs;
-  const back: Pt[] = [[ax - cs * 0.58, ay], [ax - cs * 0.6, ay - cs * 0.78], [ax - cs * 0.5, ay - cs * 0.94], [ax - cs * 0.2, ay - cs * 1.0], [ax + cs * 0.2, ay - cs * 1.0], [ax + cs * 0.5, ay - cs * 0.94], [ax + cs * 0.6, ay - cs * 0.78], [ax + cs * 0.58, ay]];
-  for (const sx of [-1, 1]) {
-    const wing: Pt[] = [[ax + sx * cs * 0.56, ay], [ax + sx * cs * 0.6, ay - cs * 0.74], [ax + sx * cs * 0.8, ay - cs * 0.66], [ax + sx * cs * 0.78, ay]];
-    cut(c, wing, "#6e2e22", 205 + sx, 2);
-    hatch(c, wing, { gap: 4, angle: Math.PI / 2, alpha: 0.22, seed: 207 + sx, dash: [8, 20] });
-  }
-  cut(c, back, "#8f3d2c", 200, 2.4);
-  c.save();
-  carvedPath(c, back, 200);
-  c.clip();
-  c.strokeStyle = rgba(PAPER, 0.4);
-  c.lineWidth = 1.3;
-  for (let k = -6; k <= 6; k++) {
-    c.beginPath();
-    c.moveTo(ax + k * cs * 0.18 - cs, ay - cs);
-    c.lineTo(ax + k * cs * 0.18 + cs, ay + cs);
-    c.moveTo(ax + k * cs * 0.18 + cs, ay - cs);
-    c.lineTo(ax + k * cs * 0.18 - cs, ay + cs);
-    c.stroke();
-  }
-  c.restore();
-  // the blanket thrown over the top, hanging down one side
-  const bl: Pt[] = [[ax - cs * 0.05, ay - cs * 1.02], [ax + cs * 0.52, ay - cs * 0.96], [ax + cs * 0.64, ay - cs * 0.7], [ax + cs * 0.6, ay - cs * 0.32], [ax + cs * 0.36, ay - cs * 0.42], [ax + cs * 0.3, ay - cs * 0.78], [ax - cs * 0.1, ay - cs * 0.84]];
-  cut(c, bl, "#d9cbb0", 210, 1.8);
-  c.save();
-  carvedPath(c, bl, 210);
-  c.clip();
-  c.fillStyle = INK2;
-  for (let k = 0; k < 5; k++) c.fillRect(ax - cs * 0.2 + k * cs * 0.18, ay - cs * 1.1, cs * 0.05, cs * 0.9);
-  c.restore();
-}
-
-function drawRoom(c: Ctx, L: Geometry) {
+function drawRoom(c: Ctx, L: Geometry, decor: CabinDecor) {
   const logH = clamp(L.H * (L.tall ? 0.034 : 0.056), 14, 64);
   drawWall(c, L, logH);
-  drawWindowFrame(c, L, logH);
-  drawFloor(c, L);
+  drawCabinDecorWall(c, L, decor);
+  drawWindowFrame(c, L, logH, decor);
+  drawCabinDecorWindow(c, L, decor);
+  drawFloor(c, L, decor);
+  if (decor.hearthTools) drawHearthTools(c, L);
   drawStove(c, L);
-  drawTable(c, L);
-  drawChair(c, L);
+  drawDesk(c, L, decor.desk);
+  drawDecorChair(c, L, decor.chair);
   specks(c, L.W, L.H, 77, Math.round((L.W * L.H) / 900));
 }
 
@@ -374,12 +327,18 @@ export const layers: Layer<CabinFrame>[] = [
     motion: true,
     draw: (c, f, t, l) => snow(c, geo(l).panes, geo(l).win, v(f, "snow"), t / 1000),
   },
-  { id: "room", still: true, motion: false, draw: (c, _f, _t, l) => drawRoom(c, geo(l)) },
+  { id: "room", still: true, motion: false, draw: (c, _f, _t, l) => drawRoom(c, geo(l), l.decor ?? DEFAULT_DECOR) },
   {
     id: "sashes",
     still: false,
     motion: true,
     draw: (c, f, t, l) => drawSashes(c, geo(l), v(f, "windowOpen"), v(f, "drift"), t / 1000),
+  },
+  {
+    id: "pet",
+    still: false,
+    motion: true,
+    draw: (c, f, t, l) => drawPet(c, geo(l), f, t / 1000),
   },
   {
     id: "night",
@@ -440,6 +399,12 @@ export const layers: Layer<CabinFrame>[] = [
       c.fillRect((g0 + g2) / 2 - 0.75, g1, 1.5, g3 - g1);
       lightPool(c, (g0 + g2) / 2, (g1 + g3) / 2, L.u * (L.tall ? 0.2 : 0.12), 0.9, k * flicker, 410);
     },
+  },
+  {
+    id: "pet-warmth",
+    still: false,
+    motion: true,
+    draw: (c, f, t, l) => drawPetWarmth(c, geo(l), f, t / 1000),
   },
   {
     id: "grain",

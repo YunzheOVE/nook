@@ -85,31 +85,27 @@ export function SoundsPanel() {
         lastTab = v;
         setTab(v);
       }}
-      className="grid gap-5 pt-1 pb-2"
+      className="grid gap-4"
     >
-      <Tabs.List aria-label="Sounds sections" className="relative grid grid-cols-2 rounded-full bg-ink/8 p-1">
+      <Tabs.List aria-label="Sounds sections" className="relative grid w-full grid-cols-2 rounded-full bg-ink/8 p-1 sm:w-60">
         <Tabs.Indicator className="absolute top-1 bottom-1 left-0 w-[var(--active-tab-width)] translate-x-[var(--active-tab-left)] rounded-full bg-sheet shadow-[0_1px_2px_rgb(20_24_51/0.12),0_2px_8px_-2px_rgb(20_24_51/0.18)] transition-[translate,width] duration-200 ease-[var(--ease-out)]" />
         {TABS.map((t) => (
           <Tabs.Tab
             key={t.id}
             value={t.id}
             data-sounds-tab={t.id}
-            className="relative z-[1] h-9 rounded-full text-[15px] font-medium text-sheet-muted transition-[color,scale] duration-150 ease-[var(--ease-out)] hover:text-sheet-ink active:scale-[0.96] data-[active]:font-bold data-[active]:text-sheet-ink"
+            className="relative z-[1] h-8 rounded-full text-panel-control font-medium text-sheet-muted transition-[color,scale] duration-150 ease-[var(--ease-out)] hover:text-sheet-ink active:scale-[0.96] data-[active]:font-bold data-[active]:text-sheet-ink"
           >
             {t.label}
           </Tabs.Tab>
         ))}
       </Tabs.List>
-
-      <Tabs.Panel value="mix" className="grid gap-5 outline-none">
+      <Tabs.Panel value="mix" className="grid gap-3.5 outline-none sm:grid-cols-[minmax(0,3fr)_minmax(0,4fr)] sm:grid-rows-[auto_1fr] sm:items-start sm:gap-x-6">
         <Group label="Volume">
           <Row icon={Volume2} name="Master volume" on>
             <Level label="Master volume" value={sounds.master} onChange={setMaster} />
           </Row>
-        </Group>
-
-        <Group label="Mix">
-          <div role="group" aria-label="Presets" className="flex flex-wrap gap-2">
+          <div role="group" aria-label="Presets" className="flex flex-wrap items-center gap-1.5">
             {room.presets.map((p) => (
               <Chip key={p.id} active={preset?.id === p.id} onClick={() => applyPreset(p.id)}>
                 {p.label}
@@ -119,36 +115,36 @@ export function SoundsPanel() {
             <span
               aria-hidden={preset !== null || undefined}
               data-active={preset === null}
-              className="inline-flex h-9 items-center rounded-full border-[1.5px] border-dashed border-sheet-ink/35 px-3.5 text-[14px] text-sheet-muted transition-colors duration-200 data-[active=true]:border-solid data-[active=true]:border-sheet-ink data-[active=true]:bg-ochre data-[active=true]:font-semibold data-[active=true]:text-ink-deep"
+              className="inline-flex h-8 items-center rounded-full border-[1.5px] border-dashed border-sheet-ink/35 px-3 text-panel-control text-sheet-muted transition-colors duration-200 data-[active=true]:border-solid data-[active=true]:border-sheet-ink data-[active=true]:bg-ochre data-[active=true]:font-semibold data-[active=true]:text-ink-deep"
             >
               Your mix
             </span>
           </div>
-          <div className="grid gap-1.5">
-            {room.channels.map((c) => {
-              const failed = load.failed.includes(c.id);
-              return (
-                <Row key={c.id} icon={ICONS[c.id]} name={c.label} on={isOn(sounds, c.id)} toggle={(v) => setOn(sounds, c.id, v)} geo={`channel-${c.id}`}>
-                  {failed ? (
-                    <Failed text="Couldn't load" onRetry={() => retryChannel(c.id)} label={`Retry ${c.label}`} />
-                  ) : (
-                    <Level label={`${c.label} volume`} value={effective(sounds, c.id)} onChange={(v) => slide(c.id, v)} />
-                  )}
-                </Row>
-              );
-            })}
-          </div>
+        </Group>
+        <Group label="Mix" compact>
+          {room.channels.map((c) => {
+            const failed = load.failed.includes(c.id);
+            return (
+              <Row key={c.id} icon={ICONS[c.id]} name={c.label} on={isOn(sounds, c.id)} toggle={(v) => setOn(sounds, c.id, v)} geo={`channel-${c.id}`} failed={failed}>
+                {failed ? (
+                  <Failed text="Couldn't load" onRetry={() => retryChannel(c.id)} label={`Retry ${c.label}`} />
+                ) : (
+                  <Level label={`${c.label} volume`} value={effective(sounds, c.id)} onChange={(v) => slide(c.id, v)} />
+                )}
+              </Row>
+            );
+          })}
         </Group>
 
-        <div className="border-t border-sheet-line pt-3">
-          <div className="flex min-h-11 items-center justify-between gap-3 text-[15px]">
+        <div className="border-t border-sheet-line pt-2.5 sm:col-start-1">
+          <div className="flex min-h-9 items-center justify-between gap-3 text-panel-body">
             <span aria-hidden="true">Pause sounds on breaks</span>
             <Toggle checked={sounds.pauseOnBreak} onChange={setPauseOnBreak} label="Pause sounds on breaks" />
           </div>
         </div>
       </Tabs.Panel>
 
-      <Tabs.Panel value="music" className="grid gap-5 outline-none">
+      <Tabs.Panel value="music" className="grid gap-4 outline-none sm:grid-cols-2 sm:items-start sm:gap-6">
         {lofi && (
           <Group label="Lo-fi track">
             <TrackPicker
@@ -170,10 +166,10 @@ export function SoundsPanel() {
   );
 }
 
-function Group({ label, children }: { label: string; children: React.ReactNode }) {
+function Group({ label, compact = false, children }: { label: string; compact?: boolean; children: React.ReactNode }) {
   return (
-    <section aria-label={label} className="grid gap-2.5">
-      <h3 className="m-0 text-[12px] font-bold tracking-[0.08em] text-sheet-muted uppercase">{label}</h3>
+    <section aria-label={label} className={compact ? "grid gap-1 sm:col-start-2 sm:row-span-2 sm:row-start-1" : "grid gap-2.5"}>
+      <h3 className="m-0 text-panel-section font-bold tracking-widest text-sheet-muted uppercase">{label}</h3>
       {children}
     </section>
   );
@@ -183,22 +179,20 @@ const tile =
   "grid size-9 place-items-center rounded-[10px] border-[1.5px] border-sheet-ink/80 bg-paper text-sheet-ink transition-colors duration-200 ease-[var(--ease-out)] group-data-[on=true]:bg-ink group-data-[on=true]:text-ochre";
 
 /**
- * One item on a two-line grid: the icon tile, name and switch on top; the control below,
- * starting under the name. Every row has the same rhythm, so icons, names, sliders and values
- * line up down the sheet.
+ * A shared grid keeps the name, switch, slider and readout aligned across channels.
  */
-function Row(props: { icon: typeof CloudRain; name: string; on: boolean; toggle?: (on: boolean) => void; geo?: string; children: React.ReactNode }) {
-  const { icon: Icon, name, on, toggle, geo, children } = props;
+function Row(props: { icon: typeof CloudRain; name: string; on: boolean; toggle?: (on: boolean) => void; geo?: string; failed?: boolean; children: React.ReactNode }) {
+  const { icon: Icon, name, on, toggle, geo, failed, children } = props;
   return (
-    <div data-geo={geo} data-on={on} className="group grid grid-cols-[2.25rem_minmax(0,1fr)] items-center gap-x-3 py-1">
+    <div data-geo={geo} data-on={on} className="group grid min-h-11 grid-cols-[2rem_minmax(0,1fr)_minmax(4.75rem,30%)] items-center gap-x-2 lg:grid-cols-[2.25rem_minmax(0,1.35fr)_minmax(0,1fr)] lg:gap-x-2.5">
       <span aria-hidden="true" className={tile}>
         <Icon className="size-[17px]" strokeWidth={2.2} />
       </span>
-      <div className="flex h-9 min-w-0 items-center justify-between gap-3">
-        <span className="truncate text-[15px] font-semibold">{name}</span>
+      <div className="flex h-9 min-w-0 items-center justify-between gap-2">
+        <span data-sound-name className="min-w-0 text-panel-body leading-tight font-semibold">{name}</span>
         {toggle && <Toggle checked={on} onChange={toggle} label={`${name} on`} />}
       </div>
-      <div className="col-start-2 min-w-0">{children}</div>
+      <div className={failed ? "col-span-2 col-start-2" : "min-w-0"}>{children}</div>
     </div>
   );
 }
@@ -219,7 +213,7 @@ function Toggle({ checked, onChange, label }: { checked: boolean; onChange: (v: 
 /** A slider with its value beside it, right-aligned in tabular figures; one 36 px line. */
 function Level({ label, value, onChange }: { label: string; value: number; onChange: (v: number) => void }) {
   return (
-    <div className="flex h-9 items-center gap-3">
+    <div className="flex h-9 items-center gap-1.5 lg:gap-3">
       <Slider.Root
         className="min-w-0 flex-1"
         value={Math.round(value * 100)}
@@ -233,12 +227,12 @@ function Level({ label, value, onChange }: { label: string; value: number; onCha
             <Slider.Indicator className="rounded-full bg-ink" />
             <Slider.Thumb
               getAriaLabel={() => label}
-              className="block size-[18px] rounded-full border-[1.5px] border-sheet-ink bg-paper shadow-[0_1px_0_rgb(20_24_51/0.35)] transition-[scale] duration-150 ease-[var(--ease-out)] after:absolute after:-inset-3 active:scale-110 has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-ochre"
+              className="block size-[18px] rounded-full border-[1.5px] border-sheet-ink bg-paper shadow-[0_1px_0_rgb(20_24_51/0.35)] transition-[scale] duration-150 ease-[var(--ease-out)] after:absolute after:-inset-3 active:scale-110 has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-sheet-ink"
             />
           </Slider.Track>
         </Slider.Control>
       </Slider.Root>
-      <span aria-hidden="true" className="w-[4.5ch] shrink-0 text-right text-[13px] text-sheet-muted tabular-nums">
+      <span aria-hidden="true" className="w-[4.5ch] shrink-0 text-right text-panel-note text-sheet-muted tabular-nums">
         {pct(value)}
       </span>
     </div>
@@ -248,13 +242,13 @@ function Level({ label, value, onChange }: { label: string; value: number; onCha
 /** Takes the slider's place, same height, so the rows below never move. */
 function Failed({ text, label, onRetry }: { text: string; label: string; onRetry: () => void }) {
   return (
-    <div role="status" className="flex h-9 items-center justify-between gap-3 text-[14px] text-rust">
+    <div role="status" className="flex h-9 items-center justify-between gap-3 text-panel-control text-rust-dark">
       <span>{text}</span>
       <button
         type="button"
         onClick={onRetry}
         aria-label={label}
-        className="inline-flex h-8 items-center gap-1.5 rounded-full border-[1.5px] border-sheet-ink px-3 text-[14px] font-semibold text-sheet-ink transition-[background-color,scale] duration-150 ease-[var(--ease-out)] hover:bg-ink/8 active:scale-[0.97]"
+        className="inline-flex h-8 items-center gap-1.5 rounded-full border-[1.5px] border-sheet-ink px-3 text-panel-control font-semibold text-sheet-ink transition-[background-color,scale] duration-150 ease-[var(--ease-out)] hover:bg-ink/8 active:scale-[0.97]"
       >
         <RotateCw aria-hidden="true" className="size-3.5" />
         Retry
@@ -269,7 +263,7 @@ function Chip({ active, onClick, children }: { active: boolean; onClick: () => v
       type="button"
       aria-pressed={active}
       onClick={onClick}
-      className="inline-flex h-9 items-center rounded-full border-[1.5px] border-sheet-ink/70 px-3.5 text-[14px] font-medium transition-[background-color,border-color,scale] duration-200 hover:bg-ink/8 active:scale-[0.97] aria-pressed:border-sheet-ink aria-pressed:bg-ochre aria-pressed:font-semibold aria-pressed:text-ink-deep"
+      className="inline-flex h-8 items-center rounded-full border-[1.5px] border-sheet-ink/70 px-3 text-panel-control font-medium transition-[background-color,border-color,scale] duration-200 hover:bg-ink/8 active:scale-[0.97] aria-pressed:border-sheet-ink aria-pressed:bg-ochre aria-pressed:font-semibold aria-pressed:text-ink-deep"
     >
       {children}
     </button>
@@ -296,8 +290,8 @@ function TrackPicker({ value, playing, onPick }: { value: string; playing: boole
             className="group flex min-h-14 w-full items-center gap-3 border-b border-sheet-line px-3.5 py-2 text-left outline-none transition-[background-color] duration-150 ease-[var(--ease-out)] last:border-b-0 hover:bg-ink/5 focus-visible:bg-ink/8 active:bg-ink/10 data-[checked]:bg-ochre/25"
           >
             <span className="grid min-w-0 flex-1 gap-0.5">
-              <span className="truncate text-[15px] font-semibold text-sheet-ink">{t.name}</span>
-              <span className="truncate text-[13px] text-sheet-muted">
+              <span className="truncate text-panel-body font-semibold text-sheet-ink">{t.name}</span>
+              <span className="truncate text-panel-note text-sheet-muted">
                 {t.style} · {t.artist}
               </span>
             </span>
@@ -307,7 +301,7 @@ function TrackPicker({ value, playing, onPick }: { value: string; playing: boole
           </Radio.Root>
         ))}
       </RadioGroup>
-      <p className="m-0 text-[13px] text-sheet-muted">{playing ? "Plays at the Lo-fi level in Mix." : "Lo-fi is off in Mix; picking a track turns it on."}</p>
+      <p className="m-0 text-panel-note text-sheet-muted">{playing ? "Plays at the Lo-fi level in Mix." : "Lo-fi is off in Mix; picking a track turns it on."}</p>
     </div>
   );
 }
@@ -324,7 +318,7 @@ function OwnFile({ file, volume }: { file: { name: string; ok: boolean } | null;
         <FileAudio className="size-[17px]" strokeWidth={2.2} />
       </span>
       <div className="flex h-9 min-w-0 items-center justify-between gap-3">
-          <span className="truncate text-[15px] font-semibold">{file?.name ?? "Your own audio file"}</span>
+          <span className="truncate text-panel-body font-semibold">{file?.name ?? "Your own audio file"}</span>
           {file ? (
             <button type="button" onClick={remove} aria-label={`Remove ${file.name}`} className="grid size-9 shrink-0 place-items-center rounded-full transition-[background-color,scale] duration-150 ease-[var(--ease-out)] hover:bg-ink/8 active:scale-[0.94]">
               <X aria-hidden="true" className="size-4" />
@@ -333,16 +327,16 @@ function OwnFile({ file, volume }: { file: { name: string; ok: boolean } | null;
             <button
               type="button"
               onClick={() => input.current?.click()}
-              className="inline-flex h-8 shrink-0 items-center rounded-full border-[1.5px] border-sheet-ink/70 px-3 text-[14px] font-medium transition-[background-color,scale] duration-150 ease-[var(--ease-out)] hover:bg-ink/8 active:scale-[0.97]"
+              className="inline-flex h-8 shrink-0 items-center rounded-full border-[1.5px] border-sheet-ink/70 px-3 text-panel-control font-medium transition-[background-color,scale] duration-150 ease-[var(--ease-out)] hover:bg-ink/8 active:scale-[0.97]"
             >
               Choose file
             </button>
           )}
       </div>
       <div className="col-start-2 min-w-0">
-        {file && !file.ok && <p role="status" className="m-0 text-[14px] text-rust">That file can&apos;t be played here</p>}
+        {file && !file.ok && <p role="status" className="m-0 text-panel-control text-rust-dark">That file can&apos;t be played here</p>}
         {file?.ok && <Level label="Your audio volume" value={volume} onChange={(v) => soundsStore.set({ ...soundsStore.get(), custom: v })} />}
-        {!file && <p className="m-0 text-[13px] text-sheet-muted">Plays for this visit only.</p>}
+        {!file && <p className="m-0 text-panel-note text-sheet-muted">Plays for this visit only.</p>}
       </div>
       <input ref={input} type="file" accept="audio/*" hidden aria-hidden="true" tabIndex={-1} onChange={(e) => setCustomFile(e.target.files?.[0] ?? null)} />
     </div>
@@ -376,12 +370,12 @@ function LinkField({ link, failed }: { link: string; failed: boolean }) {
           aria-invalid={state === "invalid" || state === "failed" || undefined}
           aria-describedby={`${id}-note`}
           onChange={(e) => setMusicLink(e.target.value)}
-          className="h-full min-w-0 flex-1 bg-transparent text-[15px] text-sheet-ink outline-none placeholder:text-sheet-muted"
+          className="h-full min-w-0 flex-1 bg-transparent text-panel-body text-sheet-ink outline-none placeholder:text-sheet-muted"
         />
       </div>
       {/* one line, fixed height: the note swaps its text, never its size */}
       <div className="flex min-h-9 items-center justify-between gap-3">
-        <p id={`${id}-note`} data-error={state === "invalid" || state === "failed"} className="m-0 text-[13px] text-sheet-muted data-[error=true]:text-rust">
+        <p id={`${id}-note`} data-error={state === "invalid" || state === "failed"} className="m-0 text-panel-note text-sheet-muted data-[error=true]:text-rust-dark">
           {note}
         </p>
         {state === "failed" && (
@@ -389,7 +383,7 @@ function LinkField({ link, failed }: { link: string; failed: boolean }) {
             type="button"
             onClick={() => retryChannel("link")}
             aria-label="Retry the link"
-            className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-full border-[1.5px] border-sheet-ink px-3.5 text-[14px] font-semibold transition-[background-color,scale] duration-150 hover:bg-ink/8 active:scale-[0.97]"
+            className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-full border-[1.5px] border-sheet-ink px-3.5 text-panel-control font-semibold transition-[background-color,scale] duration-150 hover:bg-ink/8 active:scale-[0.97]"
           >
             <RotateCw aria-hidden="true" className="size-3.5" />
             Retry

@@ -3,8 +3,8 @@
 import type { Layer, RoomLayout, StoryFrame } from "../types";
 
 export type StillCache = {
-  /** The cached canvas for a still layer at this size and dpr, printed on first use. */
-  get(layer: Layer, layout: RoomLayout, dpr: number, frame: StoryFrame): HTMLCanvasElement | null;
+  /** The cached canvas for a still layer at this size, dpr, and optional decor variant. */
+  get(layer: Layer, layout: RoomLayout, dpr: number, frame: StoryFrame, variant?: string): HTMLCanvasElement | null;
   /** Milliseconds the last re-print took (0 when nothing was printed). */
   lastPrintMs: number;
   clear(): void;
@@ -15,8 +15,8 @@ export function createStillCache(): StillCache {
   const canvases = new Map<string, HTMLCanvasElement>();
   const cache: StillCache = {
     lastPrintMs: 0,
-    get(layer, layout, dpr, frame) {
-      const k = `${layout.w}x${layout.h}@${dpr}`;
+    get(layer, layout, dpr, frame, variant = "") {
+      const k = `${layout.w}x${layout.h}@${dpr}#${variant}`;
       if (k !== key) {
         cache.clear();
         key = k;

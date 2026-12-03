@@ -17,6 +17,8 @@ export const story = ((p, rest, objects) => {
   const embers = STOVE_REST - (STOVE_REST - STOVE_LOW) * smoothstep((p - 0.05) / 0.95);
   const stove = objects.stove ? 1 : embers + (STOVE_REST - embers) * rest;
   const windowOpen = Number(!!objects.window);
+  const pet = Number(!!objects.pet);
+  const petSleep = pet ? 0 : smoothstep((p - 0.15) / 0.75) * (1 - rest);
 
   return {
     night,
@@ -28,5 +30,7 @@ export const story = ((p, rest, objects) => {
     window: (0.18 + 0.4 * night) * (0.7 + 0.3 * windowOpen),
     windowOpen,
     steam: clamp01(rest),
+    pet,
+    petSleep,
   };
 }) satisfies Story;

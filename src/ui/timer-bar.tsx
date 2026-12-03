@@ -2,7 +2,6 @@
 // The glass timer bar (PLAN §2.1): clock, mode line with round dots and the mode menu,
 // −5 / Start / +5, Restart and Skip. Every control has a fixed slot, so nothing moves when
 // its content changes; the geometry check measures the data-geo boxes.
-import { useEffect, useState } from "react";
 import { ChevronDown, Pause, Play, RotateCcw, SkipForward } from "lucide-react";
 import { MODES, type Mode, type Session, type Settings } from "@/core/schema";
 import { MODE_LABELS, formatClock, modeLine, roundDots } from "@/core/shell";
@@ -10,6 +9,8 @@ import { adjust, canAdjust, remainingAt, restart, setMode, skip } from "@/core/t
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { act, useNow } from "@/store/nook";
 import { IntentionLine } from "./intention-line";
+import { usePanel } from "./panel-store";
+import { useKeyboardLift } from "./use-keyboard-lift";
 
 type Props = { session: Session; settings: Settings; ready: boolean; onToggle: () => void };
 
@@ -17,12 +18,14 @@ export function TimerBar({ session, settings, ready, onToggle }: Props) {
   const running = session.status === "running";
   const label = running ? "Pause" : session.status === "paused" ? "Resume" : "Start";
   const lift = useKeyboardLift();
+  const panelOpen = usePanel() !== null;
   return (
     <section
       aria-label="Timer"
+      inert={panelOpen}
       data-geo="bar"
       style={{ transform: lift ? `translateY(${-lift}px)` : undefined }}
-      className="glass fixed inset-x-2.5 bottom-2.5 z-20 mx-auto grid max-w-[760px] grid-cols-[auto_minmax(0,1fr)] items-center gap-x-4 gap-y-2.5 rounded-[20px] px-3.5 py-2.5 sm:inset-x-4 sm:bottom-4 sm:grid-cols-[auto_minmax(0,1fr)_auto] sm:py-2.5 sm:pl-5 sm:pr-3"
+      className={`glass fixed inset-x-2.5 bottom-2.5 z-20 mx-auto grid max-w-[760px] grid-cols-[auto_minmax(0,1fr)] items-center gap-x-4 gap-y-2.5 rounded-[20px] px-3.5 py-2.5 transition-opacity duration-150 sm:inset-x-4 sm:bottom-4 sm:grid-cols-[auto_minmax(0,1fr)_auto] sm:py-2.5 sm:pl-5 sm:pr-3 ${panelOpen ? "pointer-events-none opacity-0" : ""}`}
     >
       <Clock session={session} />
       <div className="grid min-w-0 gap-1">
@@ -136,24 +139,4 @@ function IconButton({ geo, label, disabled, onClick, children }: { geo: string; 
       {children}
     </button>
   );
-}
-
-/**
- * On phones the keyboard never reflows the room: the canvas keeps the layout viewport, and only
- * the bar lifts above the keyboard as one block, by the height the visual viewport lost.
- */
-function useKeyboardLift() {
-  const [lift, setLift] = useState(0);
-  useEffect(() => {
-    const vv = window.visualViewport;
-    if (!vv) return;
-    const update = () => setLift(Math.max(0, Math.round(window.innerHeight - vv.height - vv.offsetTop)));
-    vv.addEventListener("resize", update);
-    vv.addEventListener("scroll", update);
-    return () => {
-      vv.removeEventListener("resize", update);
-      vv.removeEventListener("scroll", update);
-    };
-  }, []);
-  return lift;
 }

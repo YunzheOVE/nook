@@ -3,7 +3,7 @@
 // else, like the timer bar's Tasks button, can open one.
 import { useSyncExternalStore } from "react";
 
-export type Panel = "rooms" | "tasks" | "sounds" | "day" | "settings";
+export type Panel = "rooms" | "decor" | "tasks" | "sounds" | "day" | "settings";
 
 let open: Panel | null = null;
 const listeners = new Set<() => void>();

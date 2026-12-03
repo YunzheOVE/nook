@@ -3,7 +3,7 @@ import test from "node:test";
 import { hitTest } from "../engine/hit.ts";
 import { cabinFocal, cabinLayout } from "./layout.ts";
 
-const objects = ["stove", "lantern", "window"].map((id) => ({ id, anchor: id, initial: false, label: id, on: "", off: "" }));
+const objects = ["stove", "lantern", "window", "pet"].map((id) => ({ id, anchor: id, initial: false, label: id, on: "", off: "" }));
 // the space the timer bar takes at the foot of each composition (PLAN §2: one row on desktop, two on phones)
 const sizes = [
   { w: 1440, h: 900, bar: 100, orientation: "landscape" },

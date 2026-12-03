@@ -18,17 +18,17 @@ export function DayPanel() {
   const t = todayOf(days, now);
   const w = weekOf(days, now);
   return (
-    <div className="grid gap-7 pt-1">
-      <section aria-labelledby="day-today" className="grid gap-3">
+    <div className="grid gap-5 sm:grid-cols-2 sm:items-start sm:gap-6">
+      <section aria-labelledby="day-today" className="grid gap-2.5">
         <Heading id="day-today">Today</Heading>
         <p className="m-0 flex items-baseline gap-2" data-day="total">
-          <span className="font-display text-[34px] leading-none font-bold tabular-nums">{formatMinutes(t.minutes)}</span>
-          <span className="text-[15px] text-sheet-muted">
+          <span className="font-display text-[30px] leading-none font-bold tabular-nums">{formatMinutes(t.minutes)}</span>
+          <span className="text-panel-body text-sheet-muted">
             focused · {t.sessions} {t.sessions === 1 ? "session" : "sessions"}
           </span>
         </p>
         {t.cards.length === 0 ? (
-          <p className="m-0 rounded-2xl border border-dashed border-sheet-line px-4 py-5 text-[15px] leading-relaxed text-sheet-muted" data-day="empty">
+          <p className="m-0 rounded-2xl border border-dashed border-sheet-line px-4 py-4 text-panel-body leading-relaxed text-sheet-muted" data-day="empty">
             No sessions yet today. Your first one will show up here.
           </p>
         ) : (
@@ -39,16 +39,16 @@ export function DayPanel() {
           </ol>
         )}
         {t.detailsFrom && (
-          <p className="m-0 text-[13px] text-sheet-muted" data-day="details-from">
+          <p className="m-0 text-panel-note text-sheet-muted" data-day="details-from">
             Details start from {longDate(t.detailsFrom)}.
           </p>
         )}
         {t.done.length > 0 && (
           <div className="grid gap-1.5 pt-1">
-            <h4 className="m-0 text-[14px] font-bold">Finished</h4>
+            <h4 className="m-0 text-panel-control font-bold">Finished</h4>
             <ul className="m-0 grid list-none gap-1 p-0" aria-label="Finished today">
               {t.done.map((task, i) => (
-                <li key={`${i}-${task}`} className="flex min-w-0 items-center gap-2 text-[15px]">
+                <li key={`${i}-${task}`} className="flex min-w-0 items-center gap-2 text-panel-body">
                   <span className="grid size-5 shrink-0 place-items-center rounded-full bg-ink text-sheet">
                     <Check aria-hidden="true" className="size-3" strokeWidth={3} />
                   </span>
@@ -60,26 +60,26 @@ export function DayPanel() {
         )}
       </section>
 
-      <Divider />
+      <div className="grid gap-4 border-t border-sheet-line pt-4 sm:border-t-0 sm:border-l sm:pt-0 sm:pl-6">
+        <section aria-labelledby="day-week" className="grid gap-2.5">
+          <Heading id="day-week">This week</Heading>
+          <WeekBars bars={w.bars} todayKey={dayKey(now)} />
+          <p className="m-0 text-panel-control text-sheet-muted">
+            {streakText(w.streak)} · {w.tasksDone} {w.tasksDone === 1 ? "task" : "tasks"} finished
+          </p>
+        </section>
 
-      <section aria-labelledby="day-week" className="grid gap-3">
-        <Heading id="day-week">This week</Heading>
-        <WeekBars bars={w.bars} todayKey={dayKey(now)} />
-        <p className="m-0 text-[15px] text-sheet-muted">
-          {streakText(w.streak)} · {w.tasksDone} {w.tasksDone === 1 ? "task" : "tasks"} finished
-        </p>
-      </section>
+        <Divider />
 
-      <Divider />
-
-      <NoteField now={now} />
+        <NoteField now={now} />
+      </div>
     </div>
   );
 }
 
 function Heading({ id, children }: { id: string; children: React.ReactNode }) {
   return (
-    <h3 id={id} className="m-0 text-[12px] font-bold tracking-[0.14em] text-sheet-muted uppercase">
+    <h3 id={id} className="m-0 text-panel-section font-bold tracking-widest text-sheet-muted uppercase">
       {children}
     </h3>
   );
@@ -96,17 +96,17 @@ function SessionCard({ card }: { card: DayCard }) {
       data-day="card"
       className="grid grid-cols-[4.25rem_minmax(0,1fr)_auto] items-center gap-3 rounded-xl border border-sheet-line bg-white/45 px-3 py-2.5"
     >
-      <span className="text-[14px] text-sheet-muted tabular-nums" title={card.estimated ? "Start time is approximate" : undefined}>
+      <span className="text-panel-control text-sheet-muted tabular-nums" title={card.estimated ? "Start time is approximate" : undefined}>
         {card.estimated ? `~${time}` : time}
       </span>
       <span className="grid min-w-0">
-        <span className={`truncate text-[15px] ${intention ? "" : "text-sheet-muted italic"}`}>{intention || "no intention"}</span>
-        <span className="flex items-center gap-1.5 text-[13px] text-sheet-muted" data-outcome={o}>
+        <span className={`truncate text-panel-body ${intention ? "" : "text-sheet-muted italic"}`}>{intention || "no intention"}</span>
+        <span className="flex items-center gap-1.5 text-panel-note text-sheet-muted" data-outcome={o}>
           <OutcomeMark outcome={o} />
           {OUTCOME_LABEL[o]}
         </span>
       </span>
-      <span className="text-[14px] font-bold tabular-nums">{formatMinutes(card.minutes)}</span>
+      <span className="text-panel-control font-bold tabular-nums">{formatMinutes(card.minutes)}</span>
     </li>
   );
 }
@@ -130,7 +130,7 @@ function OutcomeMark({ outcome }: { outcome: keyof typeof OUTCOME_LABEL }) {
 function WeekBars({ bars, todayKey }: { bars: { day: string; minutes: number }[]; todayKey: string }) {
   const h = barHeights(bars);
   return (
-    <ol className="m-0 grid h-28 list-none grid-cols-7 items-end gap-2 p-0" aria-label="Focus over the last seven days" data-day="week">
+    <ol className="m-0 grid h-20 list-none grid-cols-7 items-end gap-2 p-0" aria-label="Focus over the last seven days" data-day="week">
       {bars.map((b, i) => {
         const isToday = b.day === todayKey;
         const name = weekdayOf(b.day);
@@ -142,7 +142,7 @@ function WeekBars({ bars, todayKey }: { bars: { day: string; minutes: number }[]
                 style={{ height: `max(3px, ${h[i] * 100}%)`, opacity: b.minutes ? 1 : 0.25 }}
               />
             </span>
-            <span className={`text-center text-[12px] ${isToday ? "font-bold text-rust" : "text-sheet-muted"}`} aria-hidden="true">
+              <span className={`text-center text-panel-section ${isToday ? "font-bold text-rust-dark" : "text-sheet-muted"}`} aria-hidden="true">
               {name[0]}
             </span>
             <span className="sr-only">
@@ -174,11 +174,11 @@ function NoteField({ now }: { now: number }) {
           writeNote(e.target.value, Date.now());
         }}
         maxLength={280}
-        rows={3}
+        rows={2}
         placeholder="Where to pick up, what to start with…"
-        className="w-full resize-none rounded-xl border border-sheet-line bg-white/55 px-3 py-2.5 text-[15px] leading-relaxed text-sheet-ink outline-none placeholder:text-sheet-muted/80 focus-visible:border-ink focus-visible:outline-none"
+        className="w-full resize-none rounded-xl border border-sheet-line bg-white/55 px-3 py-2.5 text-panel-body leading-relaxed text-sheet-ink outline-none placeholder:text-sheet-muted/80 focus-visible:border-ink focus-visible:outline-none"
       />
-      <p className="m-0 min-h-[1.25rem] text-[13px] text-sheet-muted" aria-live="polite">
+      <p className="m-0 min-h-[1.25rem] text-panel-note text-sheet-muted" aria-live="polite">
         {draft.trim() ? "It will greet you the next day you open Nook." : ""}
       </p>
     </section>

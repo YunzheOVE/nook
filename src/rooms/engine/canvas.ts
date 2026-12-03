@@ -15,12 +15,13 @@ export function drawFrame(
   calm: boolean,
   dpr: number,
   cache: StillCache,
+  variant = "",
 ) {
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   ctx.clearRect(0, 0, layout.w, layout.h);
   for (const layer of room.layers) {
     if (layer.still) {
-      const cv = cache.get(layer, layout, dpr, frame);
+      const cv = cache.get(layer, layout, dpr, frame, variant);
       if (cv) ctx.drawImage(cv, 0, 0, layout.w, layout.h);
     } else {
       ctx.save();

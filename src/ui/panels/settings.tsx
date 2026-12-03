@@ -1,17 +1,16 @@
 "use client";
-// The Settings panel body (owned by settings-panel, PLAN §2.3, M8). Three calm tabs under a
-// segmented control, each a handful of rows that fit without scrolling: Timer (the lengths and
-// rounds), Session (how sessions flow, and the room's motion) and Alerts (chime, notification,
-// and the two-step reset). Every change goes through updateSettings(), which clamps it and
-// applies it to an idle timer at once, or to the next session when running.
+// The Settings panel body inside the floating bottom deck: three calm tabs under a segmented
+// control (Timer, Session, Alerts), arranged in compact horizontal grids on desktop so every
+// tab fits without scrolling while keeping the Snow Cabin visible above.
 import { useState } from "react";
+import { Radio } from "@base-ui/react/radio";
+import { RadioGroup } from "@base-ui/react/radio-group";
 import { Switch as SwitchPrimitive } from "@base-ui/react/switch";
 import { Tabs } from "@base-ui/react/tabs";
 import {
   Bell,
   BellRing,
   Feather,
-  Hourglass,
   Lightbulb,
   Minus,
   Moon,
@@ -47,7 +46,7 @@ const TABS: { id: Tab; label: string }[] = [
   { id: "session", label: "Session" },
   { id: "alerts", label: "Alerts" },
 ];
-let lastTab: Tab = "timer"; // the sheet reopens on the tab you left
+let lastTab: Tab = "timer"; // reopens on the tab you left
 
 /** Steps a length: by 5 on the multiples of 5 (25 → 30, 3 → 5), by 1 for short ones, within the limits. */
 const stepped = (v: number, dir: 1 | -1, step: number, [lo, hi]: readonly [number, number]) => {
@@ -60,9 +59,9 @@ export function SettingsPanel() {
   const [tab, setTab] = useState<Tab>(lastTab);
   if (!s) return null;
   return (
-    <div className="grid gap-5 pt-1">
+    <div className="grid gap-3.5">
       {isStorageBlocked() && (
-        <p role="status" className="m-0 flex gap-2.5 rounded-[14px] bg-rust/12 px-3.5 py-3 text-[14px] leading-snug">
+        <p role="status" className="m-0 flex gap-2 rounded-[12px] bg-rust/12 px-3 py-2 text-panel-control leading-snug">
           <TriangleAlert aria-hidden="true" className="mt-px size-4 shrink-0 text-rust" />
           This browser isn&apos;t saving Nook&apos;s data; it lasts until you close the tab.
         </p>
@@ -74,24 +73,24 @@ export function SettingsPanel() {
           lastTab = v;
           setTab(v);
         }}
-        className="grid gap-6"
+        className="grid gap-3 sm:gap-4"
       >
-        <Tabs.List aria-label="Settings sections" className="relative grid grid-cols-3 rounded-full bg-ink/8 p-1">
+        <Tabs.List aria-label="Settings sections" className="relative grid grid-cols-3 rounded-full bg-ink/8 p-1 sm:max-w-[360px]">
           <Tabs.Indicator className="absolute top-1 bottom-1 left-0 w-[var(--active-tab-width)] translate-x-[var(--active-tab-left)] rounded-full bg-sheet shadow-[0_1px_2px_rgb(20_24_51/0.12),0_2px_8px_-2px_rgb(20_24_51/0.18)] transition-[translate,width] duration-200 ease-[var(--ease-out)]" />
           {TABS.map((t) => (
             <Tabs.Tab
               key={t.id}
               value={t.id}
               data-settings-tab={t.id}
-              className="relative z-[1] h-9 rounded-full text-[15px] font-medium text-sheet-muted transition-[color,scale] duration-150 ease-[var(--ease-out)] hover:text-sheet-ink active:scale-[0.96] data-[active]:font-bold data-[active]:text-sheet-ink"
+              className="relative z-[1] h-8 rounded-full text-panel-control font-medium text-sheet-muted transition-[color,scale] duration-150 ease-[var(--ease-out)] hover:text-sheet-ink active:scale-[0.96] data-[active]:font-bold data-[active]:text-sheet-ink"
             >
               {t.label}
             </Tabs.Tab>
           ))}
         </Tabs.List>
 
-        <Tabs.Panel value="timer" className="grid gap-5 outline-none">
-          <div className="grid grid-cols-3 gap-2">
+        <Tabs.Panel value="timer" className="grid gap-3.5 outline-none">
+          <div className="grid grid-cols-2 gap-2 sm:grid-cols-4 sm:gap-2.5">
             {LENGTHS.map(({ mode, label, step }) => (
               <Stepper
                 key={mode}
@@ -103,20 +102,17 @@ export function SettingsPanel() {
                 max={LIMITS[mode][1]}
               />
             ))}
-          </div>
-          <Row icon={Hourglass} label="Rounds before a long break" hint="Focus sessions in a row.">
-            <MiniStepper
-              label="rounds before a long break"
+            <RoundsCard
               value={s.roundsBeforeLongBreak}
               min={LIMITS.rounds[0]}
               max={LIMITS.rounds[1]}
               onChange={(v) => updateSettings({ roundsBeforeLongBreak: v })}
             />
-          </Row>
-          <p className="m-0 text-[13.5px] leading-snug text-sheet-muted">A running session keeps its length; changes start with the next one.</p>
+          </div>
+          <p className="m-0 text-panel-note leading-snug text-sheet-muted">A running session keeps its length; changes start with the next one.</p>
         </Tabs.Panel>
 
-        <Tabs.Panel value="session" className="grid gap-6 outline-none">
+        <Tabs.Panel value="session" className="grid gap-2 outline-none sm:grid-cols-2 sm:items-start sm:gap-6">
           <Group title="Between sessions">
             {FLOW.map((f) => (
               <SwitchRow key={f.key} icon={f.icon} label={f.label} hint={f.hint} checked={s[f.key]} onChange={(v) => updateSettings({ [f.key]: v })} />
@@ -139,7 +135,7 @@ export function SettingsPanel() {
           </Group>
         </Tabs.Panel>
 
-        <Tabs.Panel value="alerts" className="grid gap-6 outline-none">
+        <Tabs.Panel value="alerts" className="grid gap-4 outline-none sm:grid-cols-[minmax(0,1.25fr)_minmax(0,0.9fr)] sm:items-start sm:gap-6">
           <Group title="When a session ends">
             <ChimeRow value={s.chime} />
             <NotificationRow on={s.notifications} />
@@ -155,8 +151,8 @@ export function SettingsPanel() {
 
 function Group({ title, children }: { title: string; children: React.ReactNode }) {
   return (
-    <section className="grid gap-1" aria-label={title}>
-      <h3 className="m-0 mb-1 text-[12px] font-bold tracking-[0.12em] text-sheet-muted uppercase">{title}</h3>
+    <section className="grid sm:gap-0.5" aria-label={title}>
+      <h3 className="m-0 mb-1 text-panel-section font-bold tracking-widest text-sheet-muted uppercase">{title}</h3>
       {children}
     </section>
   );
@@ -164,25 +160,25 @@ function Group({ title, children }: { title: string; children: React.ReactNode }
 
 function Tile({ icon: Icon }: { icon: LucideIcon }) {
   return (
-    <span aria-hidden="true" className="grid size-9 shrink-0 place-items-center rounded-[10px] bg-ink text-ochre">
-      <Icon className="size-[18px]" strokeWidth={2.2} />
+    <span aria-hidden="true" className="grid size-8 shrink-0 place-items-center rounded-[9px] bg-ink text-ochre">
+      <Icon className="size-[16px]" strokeWidth={2.2} />
     </span>
   );
 }
 
 function Row({ icon, label, hint, id, children }: { icon: LucideIcon; label: string; hint?: React.ReactNode; id?: string; children?: React.ReactNode }) {
   return (
-    <div className="flex min-h-14 items-center gap-3 py-1.5">
+    <div className="flex min-h-10 items-center gap-2.5 py-0.5 sm:min-h-11 sm:py-1">
       <Tile icon={icon} />
       <div className="min-w-0 flex-1">
         {id ? (
-          <label htmlFor={id} className="block text-[16px] leading-tight font-medium">
+          <label htmlFor={id} className="block text-panel-body leading-tight font-medium">
             {label}
           </label>
         ) : (
-          <span className="block text-[16px] leading-tight font-medium">{label}</span>
+          <span className="block text-panel-body leading-tight font-medium">{label}</span>
         )}
-        {hint && <p className="m-0 mt-0.5 text-[13.5px] leading-snug text-sheet-muted">{hint}</p>}
+        {hint && <p className="m-0 mt-0.5 text-panel-note leading-snug text-sheet-muted">{hint}</p>}
       </div>
       {children}
     </div>
@@ -198,9 +194,9 @@ function SwitchRow(props: { icon: LucideIcon; label: string; hint?: React.ReactN
         checked={props.checked}
         disabled={props.disabled}
         onCheckedChange={(v) => props.onChange(v)}
-        className="relative inline-flex h-7 w-12 shrink-0 items-center rounded-full bg-ink/18 transition-colors duration-200 data-[checked]:bg-rust data-[disabled]:opacity-45"
+        className="relative inline-flex h-6 w-11 shrink-0 items-center rounded-full bg-ink/18 transition-colors duration-200 data-[checked]:bg-rust data-[disabled]:opacity-45"
       >
-        <SwitchPrimitive.Thumb className="block size-[22px] translate-x-[3px] rounded-full bg-paper shadow-[0_1px_3px_rgb(20_24_51/0.35)] transition-transform duration-200 ease-[var(--ease-out)] data-[checked]:translate-x-[23px]" />
+        <SwitchPrimitive.Thumb className="block size-[18px] translate-x-[3px] rounded-full bg-paper shadow-[0_1px_3px_rgb(20_24_51/0.35)] transition-transform duration-200 ease-[var(--ease-out)] data-[checked]:translate-x-[23px]" />
       </SwitchPrimitive.Root>
     </Row>
   );
@@ -209,14 +205,14 @@ function SwitchRow(props: { icon: LucideIcon; label: string; hint?: React.ReactN
 const stepBtn =
   "grid size-8 place-items-center rounded-full bg-ink/8 transition-[background-color,scale] duration-150 hover:bg-ink/14 active:scale-[0.94] disabled:opacity-35 disabled:active:scale-100";
 
-/** A big stepper card: the label, the minutes, − and + below. */
+/** A compact stepper card: the label, the minutes, − and + below. */
 function Stepper({ label, value, unit, min, max, onStep }: { label: string; value: number; unit: string; min: number; max: number; onStep: (dir: 1 | -1) => void }) {
   return (
-    <div role="group" aria-label={`${label} minutes`} className="grid justify-items-center gap-1.5 rounded-[16px] bg-ink/6 px-1 pt-2.5 pb-2">
-      <span className="text-[13px] font-medium text-sheet-muted">{label}</span>
-      <span className="font-display text-[28px] leading-none font-bold tabular-nums" aria-live="polite">
+    <div role="group" aria-label={`${label} minutes`} className="grid justify-items-center gap-1.5 rounded-[14px] bg-ink/6 px-1.5 py-2.5">
+      <span className="text-panel-note font-medium text-sheet-muted">{label}</span>
+      <span className="font-display text-[26px] leading-none font-bold tabular-nums" aria-live="polite">
         {value}
-        <span className="ml-0.5 font-sans text-[13px] font-medium text-sheet-muted">{unit}</span>
+        <span className="ml-0.5 font-sans text-panel-note font-medium text-sheet-muted">{unit}</span>
       </span>
       <span className="flex gap-2">
         <button type="button" aria-label={`Shorter ${label.toLowerCase()}`} disabled={value <= min} onClick={() => onStep(-1)} className={stepBtn}>
@@ -230,19 +226,24 @@ function Stepper({ label, value, unit, min, max, onStep }: { label: string; valu
   );
 }
 
-function MiniStepper({ label, value, min, max, onChange }: { label: string; value: number; min: number; max: number; onChange: (v: number) => void }) {
+function RoundsCard({ value, min, max, onChange }: { value: number; min: number; max: number; onChange: (v: number) => void }) {
+  const label = "rounds before a long break";
   return (
-    <span role="group" aria-label={label} className="flex items-center gap-1.5">
-      <button type="button" aria-label={`Fewer ${label}`} disabled={value <= min} onClick={() => onChange(value - 1)} className={stepBtn}>
-        <Minus aria-hidden="true" className="size-4" />
-      </button>
-      <span className="w-6 text-center font-display text-[20px] font-bold tabular-nums" aria-live="polite">
+    <div role="group" aria-label={label} className="grid h-full justify-items-center gap-1.5 rounded-[14px] bg-ink/6 px-1.5 py-2.5">
+      <span className="text-panel-note font-medium text-sheet-muted">Rounds</span>
+      <span className="font-display text-[26px] leading-none font-bold tabular-nums" aria-live="polite">
         {value}
+        <span className="ml-0.5 font-sans text-panel-note font-medium text-sheet-muted">×</span>
       </span>
-      <button type="button" aria-label={`More ${label}`} disabled={value >= max} onClick={() => onChange(value + 1)} className={stepBtn}>
-        <Plus aria-hidden="true" className="size-4" />
-      </button>
-    </span>
+      <span className="flex gap-2">
+        <button type="button" aria-label={`Fewer ${label}`} disabled={value <= min} onClick={() => onChange(value - 1)} className={stepBtn}>
+          <Minus aria-hidden="true" className="size-4" />
+        </button>
+        <button type="button" aria-label={`More ${label}`} disabled={value >= max} onClick={() => onChange(value + 1)} className={stepBtn}>
+          <Plus aria-hidden="true" className="size-4" />
+        </button>
+      </span>
+    </div>
   );
 }
 
@@ -250,35 +251,32 @@ function MiniStepper({ label, value, min, max, onChange }: { label: string; valu
 
 function ChimeRow({ value }: { value: ChimeId }) {
   return (
-    <div className="grid gap-2.5 py-1.5">
-      <div className="flex items-center gap-3">
+    <div className="grid gap-2 py-1">
+      <div className="flex items-center gap-2.5">
         <Tile icon={Bell} />
-        <span id="chime-label" className="flex-1 text-[16px] leading-tight font-medium">
+        <span id="chime-label" className="flex-1 text-panel-body leading-tight font-medium">
           Chime
         </span>
         <button
           type="button"
           disabled={value === "off"}
           onClick={() => chime.test(value)}
-          className="h-8 rounded-full border border-ink/25 px-3.5 text-[14px] font-bold transition-[background-color,scale] duration-150 hover:bg-ink/8 active:scale-[0.96] disabled:opacity-35 disabled:active:scale-100"
+          className="h-8 rounded-full border border-ink/25 px-3 text-panel-control font-bold transition-[background-color,scale] duration-150 hover:bg-ink/8 active:scale-[0.96] disabled:opacity-35 disabled:active:scale-100"
         >
           Test
         </button>
       </div>
-      <div role="radiogroup" aria-labelledby="chime-label" className="flex flex-wrap gap-1.5 pl-12">
+      <RadioGroup value={value} onValueChange={(id: ChimeId) => updateSettings({ chime: id })} aria-labelledby="chime-label" className="flex flex-wrap gap-1.5 pl-[42px]">
         {CHIMES.map((id) => (
-          <button
+          <Radio.Root
             key={id}
-            type="button"
-            role="radio"
-            aria-checked={value === id}
-            onClick={() => updateSettings({ chime: id })}
-            className="h-8 rounded-full border border-ink/20 px-3.5 text-[14px] font-medium transition-[background-color,color,border-color] duration-200 hover:bg-ink/8 aria-checked:border-rust aria-checked:bg-rust aria-checked:font-bold aria-checked:text-rust-ink"
+            value={id}
+            className="inline-flex h-8 items-center rounded-full border border-ink/20 px-3 text-panel-control font-medium transition-[background-color,color,border-color] duration-200 hover:bg-ink/8 data-[checked]:border-rust data-[checked]:bg-rust data-[checked]:font-bold data-[checked]:text-rust-ink"
           >
             {CHIME_LABELS[id]}
-          </button>
+          </Radio.Root>
         ))}
-      </div>
+      </RadioGroup>
     </div>
   );
 }
@@ -302,7 +300,7 @@ function NotificationRow({ on }: { on: boolean }) {
     perm === "unsupported" ? (
       "This browser can't show notifications."
     ) : perm === "denied" ? (
-      <span className="text-rust">Notifications are blocked in your browser settings.</span>
+      <span className="text-rust-dark">Notifications are blocked in your browser settings.</span>
     ) : (
       "Reaches you in another tab or app."
     );
@@ -313,10 +311,10 @@ function ResetFooter() {
   const [asking, setAsking] = useState(false);
   return (
     // fixed height: the confirm swaps in without moving anything
-    <footer className="flex h-[88px] items-start border-t border-sheet-line pt-4">
+    <footer className="flex h-[84px] items-start border-t border-sheet-line pt-3 sm:h-auto sm:min-h-[84px] sm:border-t-0 sm:border-l sm:pt-0 sm:pl-5">
       {asking ? (
-        <div className="grid w-full gap-2.5" role="group" aria-label="Reset settings">
-          <p className="m-0 text-[14.5px] leading-snug">Reset every setting to its default? Your history, tasks and sounds stay.</p>
+        <div className="grid w-full gap-2" role="group" aria-label="Reset settings">
+          <p className="m-0 text-panel-control leading-snug">Reset every setting to its default? Your history, tasks and sounds stay.</p>
           <div className="flex gap-2">
             <button
               type="button"
@@ -325,19 +323,22 @@ function ResetFooter() {
                 resetSettings();
                 setAsking(false);
               }}
-              className="h-9 rounded-full bg-rust px-4 text-[14px] font-bold text-rust-ink transition-transform duration-150 active:scale-[0.96]"
+              className="h-8 rounded-full bg-rust px-3.5 text-panel-control font-bold text-rust-ink transition-transform duration-150 active:scale-[0.96]"
             >
               Reset settings
             </button>
-            <button type="button" onClick={() => setAsking(false)} className="h-9 rounded-full px-4 text-[14px] font-medium hover:bg-ink/8">
+            <button type="button" onClick={() => setAsking(false)} className="h-8 rounded-full px-3.5 text-panel-control font-medium hover:bg-ink/8">
               Cancel
             </button>
           </div>
         </div>
       ) : (
-        <button type="button" onClick={() => setAsking(true)} className="h-9 rounded-full px-1 text-[14.5px] font-medium text-sheet-muted underline decoration-sheet-line underline-offset-4 hover:text-sheet-ink">
-          Reset to defaults…
-        </button>
+        <div className="grid gap-1">
+          <h3 className="m-0 hidden text-panel-section font-bold tracking-widest text-sheet-muted uppercase sm:block">Defaults</h3>
+          <button type="button" onClick={() => setAsking(true)} className="h-8 rounded-full px-1 text-left text-panel-control font-medium text-sheet-muted underline decoration-sheet-line underline-offset-4 hover:text-sheet-ink">
+            Reset to defaults…
+          </button>
+        </div>
       )}
     </footer>
   );

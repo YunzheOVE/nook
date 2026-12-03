@@ -1,27 +1,45 @@
 "use client";
-// Contracts (PLAN §2, §6b step 0): the sheet every panel opens in. Fixed size (full height
-// on the right on desktop, 90 % height on phones); content scrolls inside with no native
-// scrollbar chrome, so short or long content never changes the sheet. It slides all the way
-// in from its edge and fades together with the backdrop (200 ms in, 160 ms out), so a closing
-// sheet never hangs on screen. Panels fill the body.
+// The full panels share a stable footprint. Longer lists scroll inside it.
 import { X } from "lucide-react";
 import { Dialog } from "@base-ui/react/dialog";
+import { useKeyboardLift } from "./use-keyboard-lift";
 
 type Props = { open: boolean; onClose: () => void; title: string; children: React.ReactNode };
 
 export function Sheet({ open, onClose, title, children }: Props) {
+  const lift = useKeyboardLift();
   return (
-    <Dialog.Root open={open} onOpenChange={(o) => !o && onClose()}>
+    <Dialog.Root
+      open={open}
+      modal={false}
+      onOpenChange={(next, details) => {
+        if (next) return;
+        if (details.reason === "focus-out") {
+          details.cancel();
+          return;
+        }
+        if (details.reason === "outside-press") {
+          const target = details.event?.target as HTMLElement | null;
+          if (target?.closest("[data-geo=nav]")) {
+            details.cancel();
+            return;
+          }
+        }
+        onClose();
+      }}
+    >
       <Dialog.Portal>
-        <Dialog.Backdrop className="fixed inset-0 z-40 bg-ink-deep/25 transition-opacity duration-200 ease-[var(--ease-out)] data-[ending-style]:opacity-0 data-[ending-style]:duration-160 data-[starting-style]:opacity-0" />
-        <Dialog.Popup className="fixed inset-x-0 bottom-0 z-50 flex h-[90dvh] flex-col rounded-t-[22px] bg-sheet text-sheet-ink shadow-[0_-20px_50px_-20px_rgb(10_12_30/0.6)] will-change-transform transition-[translate,opacity] duration-200 ease-[var(--ease-out)] data-[ending-style]:duration-160 data-[starting-style]:translate-y-full data-[starting-style]:opacity-0 data-[ending-style]:translate-y-full data-[ending-style]:opacity-0 sm:inset-y-0 sm:right-0 sm:left-auto sm:h-full sm:w-[min(400px,100vw)] sm:rounded-none sm:rounded-l-[22px] sm:data-[starting-style]:translate-x-full sm:data-[starting-style]:translate-y-0 sm:data-[ending-style]:translate-x-full sm:data-[ending-style]:translate-y-0">
-          <div className="flex items-center justify-between px-5 pt-5 pb-3">
-            <Dialog.Title className="m-0 font-display text-[24px] font-bold">{title}</Dialog.Title>
-            <Dialog.Close aria-label="Close" className="grid size-10 place-items-center rounded-full transition-[background-color,scale] duration-150 ease-[var(--ease-out)] hover:bg-ink/8 active:scale-[0.94] active:bg-ink/12">
-              <X aria-hidden="true" className="size-5" />
+        <Dialog.Popup
+          style={lift > 0 ? { bottom: `calc(${lift}px + var(--panel-bottom))`, maxHeight: `calc(100dvh - ${lift}px - var(--panel-bottom) - 0.625rem)` } : undefined}
+          className="nook-panel flex h-[min(28rem,54dvh)] flex-col transition-[translate,opacity] duration-200 ease-[var(--ease-out)] data-[ending-style]:duration-160 data-[starting-style]:translate-y-6 data-[starting-style]:opacity-0 data-[ending-style]:translate-y-6 data-[ending-style]:opacity-0 sm:h-[min(24rem,58dvh)]"
+        >
+          <div className="flex shrink-0 items-center justify-between border-b border-sheet-line px-4 py-2.5 sm:px-5">
+            <Dialog.Title className="m-0 font-display text-xl leading-none font-bold">{title}</Dialog.Title>
+            <Dialog.Close aria-label="Close" className="grid size-8 place-items-center rounded-full transition-[background-color,scale] duration-150 ease-[var(--ease-out)] hover:bg-ink/8 active:scale-[0.94] active:bg-ink/12">
+              <X aria-hidden="true" className="size-[18px]" />
             </Dialog.Close>
           </div>
-          <div className="min-h-0 flex-1 no-scrollbar overflow-y-auto overscroll-contain px-5 pb-6">{children}</div>
+          <div key={title} className="min-h-0 flex-1 no-scrollbar overflow-y-auto overscroll-contain px-4 py-3 sm:px-5 sm:py-4">{children}</div>
         </Dialog.Popup>
       </Dialog.Portal>
     </Dialog.Root>

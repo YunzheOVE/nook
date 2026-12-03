@@ -1,6 +1,7 @@
 // Contracts (PLAN §3, §6b step 0): the shape every room has. Frozen after the contracts step;
 // room-core, cabin, greenhouse and study code against it. Room modules are plain data and
 // drawing code: they never import from @/store, so the registry can't form an import cycle.
+import type { CabinDecor } from "@/core/decor";
 import type { RoomId } from "@/core/room-alias";
 import type { Session } from "@/core/schema";
 
@@ -16,6 +17,8 @@ export type RoomLayout = {
   h: number;
   /** Named points and boxes the code layers and objects line up with (from layout.json or the room module). */
   anchors: Record<string, Box>;
+  /** Optional user-chosen room decor passed to still layers. */
+  decor?: CabinDecor;
 };
 
 /**

@@ -10,8 +10,10 @@ import type { Session } from "@/core/schema";
 import { isStorageBlocked } from "@/store/nook";
 import { useObjects } from "@/store/objects";
 import { hintSeen, isFirstRun, markHintSeen } from "@/store/settings";
+import { usePanel } from "./panel-store";
 
 export function Notices({ session }: { session: Session }) {
+  const panelOpen = usePanel() !== null;
   const objects = useObjects();
   const started = session.status !== "idle" || session.startedAt !== null;
   const [unseen] = useState(() => !hintSeen());
@@ -34,7 +36,7 @@ export function Notices({ session }: { session: Session }) {
   }, []);
 
   const blocked = isStorageBlocked() && !blockedClosed;
-  if (!hint && !blocked) return null;
+  if ((!hint && !blocked) || panelOpen) return null;
   return (
     <div
       className="pointer-events-none fixed inset-x-2.5 z-10 mx-auto flex max-w-[760px] flex-col items-center gap-2 transition-[bottom] duration-200 ease-[var(--ease-out)] sm:inset-x-4"

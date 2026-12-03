@@ -6,9 +6,12 @@
 // down so markers fade with the controls). If the canvas can't start, the flat placeholder
 // room stands in.
 import { useEffect, useRef, useState, type MouseEvent } from "react";
+import { DEFAULT_PET, PET_META, type PetKind } from "@/core/pet";
 import type { RoomId } from "@/core/room-alias";
+import { decorStore } from "@/store/decor";
 import { currentRoom, sessionStore, settingsStore, useSettings } from "@/store/nook";
 import { isOn, objectsIn, objectsStore, toggleObject, useObjects } from "@/store/objects";
+import { petStore, usePet } from "@/store/pet";
 import { RoomPlaceholder } from "@/ui/room-placeholder";
 import { hitTest } from "./engine/hit";
 import { mountRoom } from "./engine/loop";
@@ -18,14 +21,30 @@ import type { RoomDef, RoomLayout, RoomObject } from "./types";
 const roomOf = (id: RoomId): RoomDef => ROOMS[id] ?? ROOMS.cabin!;
 const reducedMotion = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
+function visibleObjects(room: RoomDef, pet: PetKind): RoomObject[] {
+  const out: RoomObject[] = [];
+  for (const o of room.objects) {
+    if (o.id === "pet") {
+      if (pet === "off") continue;
+      const meta = PET_META[pet];
+      out.push({ ...o, label: meta.label, on: meta.on, off: meta.off });
+    } else {
+      out.push(o);
+    }
+  }
+  return out;
+}
+
 export function RoomView({ away }: { away: boolean }) {
   const canvas = useRef<HTMLCanvasElement>(null);
   const [failed, setFailed] = useState(false);
   const [layout, setLayout] = useState<RoomLayout | null>(null);
   const [hover, setHover] = useState<string | null>(null);
   const settings = useSettings();
+  const pet = usePet() ?? DEFAULT_PET;
   const roomId = settings ? currentRoom() : "cabin";
   const room = roomOf(roomId);
+  const activeObjects = visibleObjects(room, pet);
 
   useEffect(() => {
     const stop = mountRoom(canvas.current!, {
@@ -33,6 +52,8 @@ export function RoomView({ away }: { away: boolean }) {
       session: () => sessionStore.get(),
       objects: () => objectsIn(objectsStore.get(), currentRoom()),
       calm: () => settingsStore.get().calmMotion || reducedMotion(),
+      pet: () => petStore.get(),
+      decor: () => decorStore.get(),
       onLayout: setLayout,
     });
     if (!stop) {
@@ -46,7 +67,7 @@ export function RoomView({ away }: { away: boolean }) {
 
   const at = (e: MouseEvent<HTMLDivElement>) => {
     const r = e.currentTarget.getBoundingClientRect();
-    return layout ? hitTest(layout, room.objects, e.clientX - r.left, e.clientY - r.top) : undefined;
+    return layout ? hitTest(layout, activeObjects, e.clientX - r.left, e.clientY - r.top) : undefined;
   };
   return (
     <div
@@ -66,17 +87,17 @@ export function RoomView({ away }: { away: boolean }) {
       }}
     >
       <canvas ref={canvas} className="absolute inset-0 block size-full" aria-hidden="true" />
-      {layout && <Markers room={room} roomId={roomId} layout={layout} hover={hover} away={away} />}
+      {layout && <Markers objects={activeObjects} roomId={roomId} layout={layout} hover={hover} away={away} />}
     </div>
   );
 }
 
 /** One faint marker per object: always shown on touch screens, with the controls on desktop. */
-function Markers({ room, roomId, layout, hover, away }: { room: RoomDef; roomId: RoomId; layout: RoomLayout; hover: string | null; away: boolean }) {
+function Markers({ objects: list, roomId, layout, hover, away }: { objects: RoomObject[]; roomId: RoomId; layout: RoomLayout; hover: string | null; away: boolean }) {
   const objects = useObjects();
   return (
     <div data-away={away} className="pointer-events-none absolute inset-0 z-[5] [@media(pointer:coarse)]:!opacity-100">
-      {room.objects.map((o) => {
+      {list.map((o) => {
         const mark = layout.anchors[`${o.anchor}Mark`] ?? layout.anchors[o.anchor];
         if (!mark) return null;
         const on = objects ? isOn(objects, roomId, o.id) : o.initial;

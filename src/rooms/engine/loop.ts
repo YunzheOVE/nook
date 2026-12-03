@@ -1,6 +1,8 @@
 // The room's frame loop (PLAN §3, §6): reads the session, eases the story, prints frames at up
 // to 30 fps, and lets the governor lower resolution, then frame rate, then fall back to a still
 // that refreshes every few seconds when the draw budget is missed.
+import { DEFAULT_DECOR, decorCacheKey, type CabinDecor } from "../../core/decor.ts";
+import { DEFAULT_PET, PET_INDEX, type PetKind } from "../../core/pet.ts";
 import type { Session } from "../../core/schema.ts";
 import { progressAt } from "../../core/timer.ts";
 import type { RoomDef, RoomLayout, StoryFrame } from "../types.ts";
@@ -68,6 +70,8 @@ type Source = {
   session: () => Session;
   objects: () => Readonly<Record<string, boolean>>;
   calm: () => boolean;
+  pet?: () => PetKind;
+  decor?: () => CabinDecor;
   /** Called with each new layout, so the page can place markers and hit areas. */
   onLayout?: (layout: RoomLayout) => void;
 };
@@ -89,9 +93,10 @@ export function mountRoom(canvas: HTMLCanvasElement, src: Source) {
   let last = 0; // time of the last printed frame
   let layout: RoomLayout | null = null;
   let size = "";
+  let decorKey = "";
   let first = true;
   let lastKey = "";
-  let dirty = true; // the canvas was cleared (resize) and must be printed whatever the story
+  let dirty = true; // the canvas was cleared (resize or decor change) and must be printed whatever the story
   const t0 = performance.now();
 
   const frame = (now: number) => {
@@ -104,18 +109,26 @@ export function mountRoom(canvas: HTMLCanvasElement, src: Source) {
     const room = src.room();
     const w = canvas.clientWidth, h = canvas.clientHeight;
     if (!w || !h) return;
+    const decor = src.decor?.() ?? DEFAULT_DECOR;
+    const nextDecorKey = decorCacheKey(decor);
     const key = `${w}x${h}@${q.dpr}`;
     if (key !== size) {
       size = key;
       canvas.width = Math.round(w * q.dpr);
       canvas.height = Math.round(h * q.dpr);
-      layout = room.layout(w, h);
+      layout = { ...room.layout(w, h), decor };
+      decorKey = nextDecorKey;
       src.onLayout?.(layout);
+      dirty = true;
+    } else if (nextDecorKey !== decorKey && layout) {
+      decorKey = nextDecorKey;
+      layout = { ...layout, decor };
       dirty = true;
     }
     const calm = src.calm();
     const raw = frameOf(room, targetsOf(src.session(), Date.now()), src.objects());
-    const shown = follower.step(raw, now, first || q.fps === 0);
+    const petKind = PET_INDEX[src.pet?.() ?? DEFAULT_PET];
+    const shown = { ...follower.step(raw, now, first || q.fps === 0), petKind };
     first = false;
     // in Calm motion nothing moves by itself: skip frames whose story hasn't changed
     const frameKey = Object.values(shown).map((x) => x.toFixed(3)).join();
@@ -124,7 +137,7 @@ export function mountRoom(canvas: HTMLCanvasElement, src: Source) {
     dirty = false;
     const d0 = performance.now();
     cache.lastPrintMs = 0;
-    drawFrame(ctx, room, layout!, shown, now - t0, calm, q.dpr, cache);
+    drawFrame(ctx, room, layout!, shown, now - t0, calm, q.dpr, cache, decorKey);
     const drawMs = performance.now() - d0;
     if (cache.lastPrintMs) {
       stats.printMs = cache.lastPrintMs;

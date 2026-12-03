@@ -109,7 +109,7 @@ try {
         const left = (q) => new Set(rows.map((row) => Math.round(row.querySelector(q).getBoundingClientRect().left)));
         const right = new Set(rows.map((row) => Math.round(row.querySelector('.tabular-nums').getBoundingClientRect().right)));
         const heights = new Set(rows.map((row) => Math.round(row.getBoundingClientRect().height)));
-        return { tiles: left('span[aria-hidden]').size, names: left('.truncate').size, sliders: left('[data-orientation]').size, values: right.size, heights: [...heights] };
+        return { tiles: left('span[aria-hidden]').size, names: left('[data-sound-name]').size, sliders: left('[data-orientation]').size, values: right.size, heights: [...heights] };
       });
       await page.screenshot({ path: SHOTS + '/${w}-panel.png' });
       // the sheet keeps its size; if a view overflows it scrolls inside, with no native scrollbar

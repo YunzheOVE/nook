@@ -75,7 +75,7 @@ Tokens live in `src/app/nook.css` (`:root` and `@theme inline`); fonts load in `
 
 One room, the Snow Cabin, fills the screen as a linocut print: indigo ink and ochre on warm paper, with carved edges and flecks of paper where the ink didn't take. The stove starts a focus at a resting burn, so stoking it always shows (taller flames, sparks, a warm pool across the floor); over a focus it burns down to embers, dusk turns to night, the moon rises and the snow drifts up the sill. A break warms the fire back to its resting burn, glows the lantern low and boils the kettle, so stoking or lighting still shows on a break. Pausing damps the fire and sends up a curl of smoke. The room carries the state first; the clock is the precise backup.
 
-Everything over the room is clear glass: a thin white veil with a light blur, a lit top edge and a soft text shadow. Panels are paper sheets, not glass, because they cover the room rather than float on it. Rust is rationed to the one primary action.
+The timer bar, header and room notices use clear glass with a light blur, a lit top edge and a soft text shadow. Bottom panels use warm paper and leave the rest of the room undimmed.
 
 **Key characteristics**
 - The scene is the interface: fire, light and night follow the session's progress; breaks rest the room.
@@ -86,8 +86,8 @@ Everything over the room is clear glass: a thin white veil with a light blur, a 
 ## Colors
 
 - **Ink** (`--ink`) and **Deep Ink** (`--ink-deep`): the print's dark, the page background and the sheet's text.
-- **Ochre** (`--ochre`): the focus ring, round dots, the input underline on focus, and warm light in the print.
-- **Rust** (`--rust`) with **Rust Ink** (`--rust-ink`) text: the primary timer action only. Hover darkens it to `#9c4430` so the label stays above 4.5:1.
+- **Ochre** (`--ochre`) marks focus on glass, round dots, and warm light in the print. Paper panels use an ink focus ring.
+- **Rust** (`--rust`) with **Rust Ink** (`--rust-ink`) text marks the primary timer action and selected Decor choices. Dark rust (`--rust-dark`) keeps small error text legible on paper.
 - **Paper** (`--paper`) and **Moon** (`--moon`): the print's light and the night sky.
 - **On Room** (`--on-room`, `--on-room-2`): text on glass, strong and secondary, always with `--room-shadow`.
 - **Veil** tokens: the glass fill, its border and the tint for controls inside glass. Controls in glass use the `tint` utility, never a second blur.
@@ -97,22 +97,22 @@ Everything over the room is clear glass: a thin white veil with a light blur, a 
 
 - **Clock:** Alegreya 700, 40px (44px from 640px), tabular figures in a fixed 5.6ch box so it never reflows.
 - **Room name:** Alegreya 700, 22px (26px from 640px), top left.
-- **Card headings and sheet titles:** Alegreya 700, 19px to 24px.
-- **Everything else:** Alegreya Sans 400 to 700, 13px to 15px. Small uppercase labels use 0.12em tracking.
+- **Card headings and sheet titles** use Alegreya 700. Panel titles are 20px.
+- **Panel text** uses Alegreya Sans with 15px body text, 14px controls, 13px notes, and 12px section labels. On touch screens, text entry fields use at least 16px.
 
 ## Layout
 
-- **The room** is a fixed full-viewport canvas with two compositions (desktop and phone). It never reflows for the keyboard: on phones only the timer bar lifts above it.
-- **Header:** the room name and sound chip top left; the nav (Tasks, Sounds, Day, Settings, Full screen) top right as a glass pill. On phones the nav shows four labelled icons (Tasks, Sounds, Day, Settings), and the room name may stack on two lines beside it; Rooms stays hidden while the app has one room.
+- **The room** is a fixed full-viewport canvas with landscape and portrait compositions. The timer and open panels can lift above the phone keyboard while the canvas keeps its layout.
+- **Header** puts the room name and sound chip on the left and Decor, Tasks, Sounds, Day, and Settings on the right. The room name moves below the navigation on very narrow screens. Full screen appears on wider screens.
 - **Timer bar:** glass, bottom center, up to 760px wide. Clock, intention line and mode menu, then the controls (Restart, −5, the primary action, +5, Skip). On phones the controls take a second row; under 360px the primary action shows its icon only (the label stays for screen readers).
 - **Cards (check-in, break, note greeting):** glass, top center, up to 400px wide. They sit below the header (72px from the top) and move up beside it only from 1280px, where they fit between the room name and the nav. Their single column is `minmax(0, 1fr)`, so a long intention (up to 200 characters, clamped to two lines) never pushes the buttons out.
-- **Sheets:** paper, from the right at full height and 400px wide on desktop; from the bottom at 90% height on phones. Content scrolls inside by wheel, touch and keys with no native scrollbar chrome (`no-scrollbar`), so the paper never shows a Windows scrollbar track.
-- **Object markers:** a 44px button per object (stove, lantern, window) over the room, with a faint ring that brightens on hover, focus or when the pointer is over the object, shrinks on press, and turns solid ochre with a soft glow while the object is on.
+- **Bottom panels** share a maximum width of 940px and a height of up to 384px on desktop or 448px on phone, capped by the viewport. Longer content scrolls inside. Decor shares the width and uses a shorter tray to keep furniture in view.
+- **Object markers** give the stove, lantern, window, and optional companion a 44px target. A faint ring brightens on hover or focus, shrinks on press, and glows ochre when active.
 
 ## Motion
 
 - The room's values are eased: steady drift passes through, a jump (restart, skip, ±5, a touch, a pause) glides over 1.5s and never overshoots. Moving layers (snow, flames, steam) run at up to 30 fps; a governor lowers resolution and frame rate when a device can't keep up.
-- Cards fade and slide in from the top over 500ms. Sheets slide fully in from their edge (right on desktop, bottom on phones) and fade, 200ms in and 160ms out on the strong ease-out, with the backdrop fading alongside, so a closing sheet never lingers. Room changes from a jump (a touch, a restart) glide over 1.5s on a cubic ease-out, so a touch answers on the next frame. Tailwind's `translate-*` and `scale-*` set the standalone `translate` and `scale` properties: transition lists name those, not `transform`.
+- Cards fade and slide in from the top over 200ms. The full panels slide and fade at the bottom over 200ms in and 160ms out. Tailwind's `translate-*` and `scale-*` use the standalone `translate` and `scale` properties.
 - While a focus runs, the header and markers fade to 15% after three quiet seconds; any pointer, key or focus brings them back, and they stay visible while a control inside has keyboard focus.
 - Calm motion (Settings) freezes the moving layers; the story still moves. `prefers-reduced-motion` cuts transitions to nothing.
 
@@ -124,7 +124,8 @@ Everything over the room is clear glass: a thin white veil with a light blur, a 
 - **Intention line:** a softly bordered field in the bar ("Focus task…") with a Done check; editable at any time, running or not. The tick finishes the task and pulls the next queued one in. When the line is blank but tasks are queued, the slot shows a dashed "Next: <task>" button that brings it up in one tap, so the bar is never blank while tasks exist. The full list opens from the nav's Tasks item.
 - **Check-in card:** "How did it go?", the intention, an optional note for the day, and Done / Partly / Not yet. Close or Esc dismisses it. It shares the card with the break ("Break. Leave the desk.") and its suggestion.
 - **Note greeting:** "From yesterday" (or a weekday) with the note to tomorrow, shown only at an idle focus with no check-in.
-- **Sheets:** Tasks (this focus's intention with Done, the queue to add, reorder, bring up or remove, and what got done today), Sounds (channels, presets, own file or link), Day (today, finished tasks, the week, the note to tomorrow), Settings in three tabs under a segmented control: Timer (durations, rounds), Session (flow switches, fade, Calm motion), Alerts (chime, notification, reset). Each tab fits without scrolling.
+- **Decor** opens a tray with presets and categories for each part of the room, including the companion. The room previews changes live.
+- **Full panels** cover Tasks (current task, queue, completed tasks), Sounds (mix and music), Day (history and a note to tomorrow), and Settings (Timer, Session, Alerts).
 
 ## Do's and Don'ts
 

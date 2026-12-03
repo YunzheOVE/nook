@@ -10,6 +10,7 @@ import type { Outcome, Session, Settings } from "@/core/schema";
 import { formatClock } from "@/core/shell";
 import { remainingAt } from "@/core/timer";
 import { answerCheckIn, checkInTask, dismissCheckIn, useDays, useNow } from "@/store/nook";
+import { usePanel } from "./panel-store";
 
 const ANSWERS: { id: Exclude<Outcome, null>; label: string }[] = [
   { id: "done", label: "Done" },
@@ -20,6 +21,7 @@ const ANSWERS: { id: Exclude<Outcome, null>; label: string }[] = [
 export function RitualCard({ session, settings }: { session: Session; settings: Settings }) {
   const now = useNow();
   const asking = checkInOpen(session, now);
+  const panelOpen = usePanel() !== null;
   const onBreak = session.mode !== "focus";
   const [note, setNote] = useState("");
   const days = useDays();
@@ -28,14 +30,14 @@ export function RitualCard({ session, settings }: { session: Session; settings: 
 
   // Esc closes the check-in, unless a menu or sheet has it
   useEffect(() => {
-    if (!asking) return;
+    if (!asking || panelOpen) return;
     const onKey = (e: KeyboardEvent) => {
       if (e.key !== "Escape" || (e.target as HTMLElement | null)?.closest("[role=menu], [role=dialog]")) return;
       dismissCheckIn();
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [asking]);
+  }, [asking, panelOpen]);
 
   if (!asking && !onBreak) return null;
   const left = formatClock(remainingAt(session, now));

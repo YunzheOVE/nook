@@ -18,6 +18,7 @@ export const room: RoomDef | null = {
     { id: "stove", label: "Stove", on: "Stoke the stove", off: "Let the stove die down", anchor: "stove", initial: false },
     { id: "lantern", label: "Lantern", on: "Light the lantern", off: "Put out the lantern", anchor: "lantern", initial: false },
     { id: "window", label: "Window", on: "Open the window", off: "Close the window", anchor: "window", initial: false },
+    { id: "pet", label: "Cat", on: "Pet the cat", off: "Let the cat rest", anchor: "pet", initial: false },
   ],
   focal: cabinFocal,
 };
